@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>iSynq – vom iPhone direkt auf deinen Windows-PC</title>
-  <meta name="description" content="Text, Links und Fotos vom iPhone auf deinen Windows-PC – direkt im WLAN, ohne Cloud.">
+  <title>iSynq – Vom iPhone direkt auf den Windows-PC</title>
+  <meta name="description" content="iSynq verbindet dein iPhone mit deinem Windows-PC im selben WLAN. Text, Links, Fotos und Dateien, ohne Account und ohne Cloud.">
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#3B5BFD">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="assets/brand/favicon.png">
   <link rel="apple-touch-icon" href="assets/brand/app-icon-512.png">
   <link rel="stylesheet" href="style.css">
+  <script src="site.js"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="iSynq">
   <meta property="og:locale" content="de_DE">
-  <meta property="og:title" content="iSynq – vom iPhone direkt auf deinen Windows-PC">
-  <meta property="og:description" content="Text, Links und Fotos vom iPhone auf deinen Windows-PC – direkt im WLAN, ohne Cloud.">
+  <meta property="og:title" content="iSynq – Vom iPhone direkt auf den Windows-PC">
+  <meta property="og:description" content="iSynq verbindet dein iPhone mit deinem Windows-PC im selben WLAN. Text, Links, Fotos und Dateien, ohne Account und ohne Cloud.">
   <meta property="og:url" content="https://xeminz.github.io/iSynq/">
   <meta property="og:image" content="https://xeminz.github.io/iSynq/assets/brand/og-image.png">
   <meta property="og:image:alt" content="iSynq-Logo und der Satz: Text, Links und Fotos vom iPhone auf deinen Windows-PC.">
@@ -23,185 +25,281 @@
 </head>
 <body>
   <a class="skip" href="#inhalt">Zum Inhalt springen</a>
-
-  <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="./">
-        <img src="assets/brand/logo.svg" alt="" width="30" height="30">
-        <span>iSynq</span>
-      </a>
-      <nav class="site-nav" aria-label="Hauptnavigation">
-        <ul>
-          <li><a href="#so-gehts">So geht's</a></li>
-          <li><a href="einrichtung.html">Einrichtung</a></li>
-          <li><a href="kurzbefehl.html">Kurzbefehl</a></li>
-          <li><a href="#faq">FAQ</a></li>
-          <li><a href="https://github.com/xeminz/iSynq">GitHub</a></li>
-        </ul>
-      </nav>
+  <header class="nav" id="top">
+    <div class="nav-in">
+      <a class="brand" href="./"><img src="assets/brand/logo.svg" alt="" width="24" height="24"><span>iSynq</span></a>
+      <nav class="nav-links" id="hauptmenue" aria-label="Hauptnavigation"><ul><li><a href="./#funktionen">Funktionen</a></li><li><a href="einrichtung.html">Einrichtung</a></li><li><a href="kurzbefehl.html">Kurzbefehl</a></li><li><a href="./#faq">FAQ</a></li></ul></nav>
+      <a class="btn btn-sm nav-cta" href="https://github.com/xeminz/iSynq/releases/latest">Download</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="hauptmenue" aria-label="Menü öffnen"><span></span></button>
     </div>
   </header>
-
   <main id="inhalt">
-    <section class="hero">
+    <section class="hero" aria-labelledby="h-hero">
       <div class="wrap">
-        <img class="hero-logo" src="assets/brand/app-icon-512.png" alt="iSynq-Logo" width="96" height="96">
-        <h1>iSynq</h1>
-        <p class="pitch">Text, Links und Fotos vom iPhone auf deinen Windows-PC – direkt im WLAN, ohne Cloud.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/xeminz/iSynq/releases/latest">Für Windows herunterladen</a>
-          <a class="btn btn-secondary" href="https://github.com/xeminz/iSynq">Quellcode auf GitHub</a>
+        <p class="eyebrow reveal">iSynq</p>
+        <h1 id="h-hero" class="reveal d1">Vom iPhone direkt auf den Windows-PC.</h1>
+        <p class="sub reveal d2">iSynq verbindet dein iPhone mit deinem Windows-PC im selben WLAN. Es gibt keinen Account und keine Cloud.</p>
+        <div class="actions reveal d3">
+          <a class="btn" href="https://github.com/xeminz/iSynq/releases/latest">Download für Windows</a>
+          <a class="more" href="einrichtung.html">Einrichtung ansehen</a>
         </div>
-        <p class="hint">Kostenlos, Open Source (MIT). Für Windows 10 und 11.</p>
+        <p class="meta reveal d3">Version 0.1 (Vorschau) · Windows 10 und 11 · kostenlos · Open Source unter MIT-Lizenz</p>
+      </div>
+      <div class="stage">
+        <figure class="scene" role="img" aria-label="Vorschau: Links das iSynq-Fenster am Windows-Laptop mit QR-Code, Kopplungscode ABCD 2345, Status „Server läuft“ und Verlauf. Rechts die iSynq-Web-App auf dem iPhone mit Textfeld, Button „An PC senden“, „Fotos &amp; Dateien“ und Verlauf mit „Kopieren“.">
+          <div class="mock laptop" aria-hidden="true">
+            <div class="lap-lid">
+              <div class="lap-screen">
+                <div class="tray-win">
+                  <div class="tw-head">
+                    <img src="assets/brand/logo.svg" alt="" width="30" height="30">
+                    <div>
+                      <div class="tw-title">iSynq <span class="m-pill">Server läuft</span></div>
+                      <div class="tw-url mono">http://192.168.178.23:47474</div>
+                    </div>
+                  </div>
+                  <div class="tw-card">
+                    <h4>iPhone koppeln</h4>
+                    
+                    <div class="tw-qr"><svg viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM20 8h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM3 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM12 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM8 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM15 17h1v1h-1zM20 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM9 18h1v1h-1zM13 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM17 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1z" fill="#000"/></svg></div>
+                    <div class="tw-code mono">ABCD 2345</div>
+                    <div class="tw-exp">Gültig für 10 Minuten</div>
+                    <div class="tw-center"><span class="tw-btn">Neuer Code</span></div>
+                  </div>
+                  <div class="tw-card">
+                    <div class="tw-row"><h4>Verlauf</h4><span class="tw-btn">Verlauf löschen</span></div>
+                    <div class="tw-item"><span class="tw-ico"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9h8M8 13h8"/></svg></span><span class="tw-it"><b>Treffen verschoben auf 18 Uhr</b><small>Text</small></span></div>
+                    <div class="tw-item"><span class="tw-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="tw-it"><b>https://github.com/xeminz/iSynq</b><small>Link</small></span></div>
+                    <div class="tw-item"><span class="tw-ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M4 18l5-5 4 4 3-3 5 5"/></svg></span><span class="tw-it"><b>IMG_2041.HEIC</b><small>Datei</small></span></div>
+                  </div>
+                </div>
+                <div class="taskbar"><i class="tb-win"></i><i></i><i></i><i></i><span class="tb-tray"><img src="assets/brand/logo.svg" alt="" width="18" height="18"></span></div>
+              </div>
+            </div>
+            <div class="lap-base"></div>
+          </div>
+          <div class="mock phone" aria-hidden="true">
+            <div class="ph-screen">
+              <span class="ph-island"></span>
+              <div class="ph-top"><h5>iSynq</h5><p>Verbunden mit Laptop</p></div>
+              <div class="ph-card">
+                <h6>Text oder Link</h6>
+                <div class="ph-area">Treffen verschoben auf 18 Uhr</div>
+                <div class="ph-btn">An PC senden</div>
+              </div>
+              <div class="ph-card"><div class="ph-btn alt">Fotos &amp; Dateien</div></div>
+              <div class="ph-card ph-list">
+                <h6>Verlauf <small>Verlauf löschen</small></h6>
+                <div class="ph-item"><span class="ph-ico"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 9h8M8 13h8"/></svg></span><span class="ph-it"><b>Treffen verschoben auf 18 Uhr</b><small>Text</small></span><span class="ph-copy">Kopieren</span></div>
+                <div class="ph-item"><span class="ph-ico"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="ph-it"><b>github.com/xeminz/iSynq</b><small>Link</small></span><span class="ph-copy">Kopieren</span></div>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+
+    </section>
+
+    <section class="section" id="funktionen" aria-labelledby="h-blick">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <p class="kicker">Version 0.1</p>
+            <h2 id="h-blick">Auf einen Blick</h2>
+          </div>
+          <div class="car-btns">
+            <button class="car-btn" type="button" data-car-prev aria-label="Vorherige Karte" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button class="car-btn" type="button" data-car-next aria-label="Nächste Karte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <ul class="car reveal" data-carousel role="list" tabindex="0" aria-label="Funktionen im Überblick, seitlich scrollbar">
+          <li class="cd"><p class="kicker">Text</p><h3>Text vom iPhone landet in der Zwischenablage.</h3><p>Du sendest ihn aus der Web-App oder per Kurzbefehl. Am PC fügst du ihn mit Strg+V ein.</p><div class="art"><div class="keys"><span class="keycap">Strg</span>+<span class="keycap">V</span></div></div></li>
+          <li class="cd dark"><p class="kicker">Links</p><h3>Links öffnen sich auf Wunsch im Browser.</h3><p>Jeder Link kommt in die Zwischenablage. Das Öffnen im Standardbrowser schaltest du in der Windows-App ein. Standardmäßig ist es aus.</p><div class="art"><span class="chip">https://beispiel.de</span><div class="switch-demo"><i></i><span>Links automatisch öffnen</span></div></div></li>
+          <li class="cd"><p class="kicker">Fotos und Dateien</p><h3>Bis zu 50 Dateien mit je bis zu 2 GB.</h3><p>Sie landen im Ordner Downloads\iSynq. Windows zeigt eine Benachrichtigung.</p><div class="art"><span class="chip">IMG_2041.HEIC</span><span class="chip">Downloads\iSynq</span></div></li>
+          <li class="cd dark"><p class="kicker">Verlauf</p><h3>Die letzten 50 Einträge in beiden Apps.</h3><p>In der Windows-App und in der Web-App hat jeder Eintrag einen Kopieren-Button.</p><div class="art"><div class="bignum">50</div></div></li>
+          <li class="cd"><p class="kicker">Koppeln</p><h3>Ein QR-Code verbindet beide Geräte.</h3><p>Die Windows-App zeigt ihn, die iPhone-Kamera scannt ihn. Der Kopplungscode hat 8 Zeichen und gilt 10 Minuten.</p><div class="art"><div class="codebox">ABCD 2345</div></div></li>
+          <li class="cd dark"><p class="kicker">Lokal</p><h3>Kein Account und kein Server von iSynq.</h3><p>Die Daten gehen direkt zwischen iPhone und PC, im selben WLAN über Port 47474.</p><div class="art"><span class="chip">:47474</span></div></li>
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="h-zahlen">
+      <div class="wrap">
+        <h2 id="h-zahlen" class="reveal">Die Zahlen zu Version 0.1</h2>
+        <ul class="stats reveal">
+          <li><b>50</b><span>Einträge im Verlauf, in der Windows-App und in der Web-App</span></li>
+          <li><b>2 <small>GB</small></b><span>pro Datei, bis zu 50 Dateien pro Übertragung</span></li>
+          <li><b>8</b><span>Zeichen hat der Kopplungscode, er gilt 10 Minuten</span></li>
+          <li><b>256 <small>Bit</small></b><span>hat der Geräteschlüssel, am PC liegt nur sein SHA-256-Hash</span></li>
+          <li><b>47474</b><span>ist der Port im lokalen Netz</span></li>
+          <li><b>0</b><span>Accounts und 0 Cloud-Server</span></li>
+        </ul>
       </div>
     </section>
 
-    <section class="section" id="so-gehts">
+    <section class="feature" aria-labelledby="h-clip">
       <div class="wrap">
-        <h2>So geht's</h2>
-        <p class="section-intro">Einmal einrichten, danach schickst du Inhalte mit zwei Tipps vom iPhone an den PC.</p>
-        <ol class="steps grid">
-          <li class="card">
-            <h3>App am PC starten</h3>
-            <p>iSynq installieren. Die App sitzt unten rechts im Tray und wartet im Heimnetz.</p>
-          </li>
-          <li class="card">
-            <h3>QR-Code scannen</h3>
-            <p>Mit der iPhone-Kamera den QR-Code im iSynq-Fenster scannen. Safari öffnet die Web-App, fertig gekoppelt.</p>
-          </li>
-          <li class="card">
-            <h3>Senden</h3>
-            <p>Text tippen oder Fotos wählen und „An PC senden“. Oder direkt aus dem Teilen-Menü per Kurzbefehl.</p>
-          </li>
+        <p class="kicker reveal">Zwischenablage</p>
+        <h2 id="h-clip" class="reveal d1">Text vom iPhone in die Windows-Zwischenablage.</h2>
+        <p class="reveal d2">Du tippst oder fügst Text in die Web-App ein und tippst auf „An PC senden“. Der Text geht über das WLAN an die Tray-App, die ihn in die Zwischenablage legt. Danach fügst du ihn in jedem Programm mit <kbd>Strg</kbd>+<kbd>V</kbd> ein.</p>
+        <p class="reveal d2">Aus anderen Apps sendest du über den Kurzbefehl im Teilen-Menü.</p>
+        <ol class="flow reveal" aria-label="Weg des Textes vom iPhone zum PC">
+          <li><div class="node"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></div><h3>iPhone</h3><p>Web-App oder Kurzbefehl</p></li>
+          <li><div class="node"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.6 16a6 6 0 0 1 6.8 0"/><circle cx="12" cy="19.2" r="0.8"/></svg></div><h3>WLAN</h3><p>Port 47474, nur im lokalen Netz</p></li>
+          <li><div class="node"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div><h3>Windows-PC</h3><p>Die Tray-App legt den Text ab</p></li>
+          <li><div class="node key">Strg+V</div><h3>Einfügen</h3><p>In jedem Programm</p></li>
         </ol>
-        <p><a href="einrichtung.html">Ausführliche Einrichtung</a></p>
       </div>
     </section>
 
-    <section class="section alt" id="funktionen">
+    <section class="section" aria-labelledby="h-mehr">
       <div class="wrap">
-        <h2>Was iSynq kann</h2>
-        <div class="grid">
-          <div class="card">
-            <h3>Text in die Zwischenablage</h3>
-            <p>Was du am iPhone sendest, liegt sofort in der Windows-Zwischenablage. <kbd>Strg</kbd>+<kbd>V</kbd> genügt.</p>
+        <h2 id="h-mehr" class="reveal">Weitere Funktionen</h2>
+        <ul class="tiles reveal">
+          <li class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><h3>Links</h3><p>iSynq nimmt nur Adressen mit http und https an. Sie landen in der Zwischenablage. Mit der Einstellung „Links automatisch öffnen“ öffnet Windows sie zusätzlich im Standardbrowser.</p></li>
+          <li class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 5 5"/></svg><h3>Fotos und Dateien</h3><p>Bis zu 50 Dateien mit je bis zu 2 GB pro Übertragung. Sie liegen unverändert in <code>Downloads\iSynq</code> und werden nie automatisch geöffnet.</p></li>
+          <li class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Verlauf</h3><p>Die letzten 50 Einträge stehen in der Windows-App und in der Web-App. Jeden Eintrag kopierst du mit einem Klick, den ganzen Verlauf löschst du ebenfalls mit einem Klick.</p></li>
+          <li class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg><h3>Kurzbefehl</h3><p>Ein iOS-Kurzbefehl im Teilen-Menü sendet Text, Links, Fotos und Dateien aus anderen Apps. Du baust ihn einmal selbst, das dauert etwa 10 Minuten.</p><a class="more" href="kurzbefehl.html">Zur Anleitung</a></li>
+          <li class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M21 17v4"/></svg><h3>Kopplung per QR-Code</h3><p>Das iPhone scannt den QR-Code der Windows-App mit der Kamera. Klappt das nicht, gibst du den 8-stelligen Code in der Web-App ein. Nach 10 Minuten läuft er ab, ein neuer ist mit einem Klick erzeugt.</p></li>
+          <li class="tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><h3>Benachrichtigung</h3><p>Windows zeigt dir kurz, was angekommen ist. Kommen Fotos oder Dateien in <code>Downloads\iSynq</code> an, erscheint ebenfalls eine Benachrichtigung.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="sicherheit" aria-labelledby="h-sich">
+      <div class="wrap">
+        <h2 id="h-sich" class="reveal">Datenschutz und Sicherheit</h2>
+        <p class="lead reveal">Die Daten gehen vom iPhone direkt an deinen PC. Es gibt keinen Server von iSynq, auf dem sie landen könnten.</p>
+        <ul class="facts reveal">
+          <li><h3>Kein Account, keine Cloud</h3><p>Die App schickt keine Daten an Server von iSynq. Diese Website setzt keine Cookies und nutzt kein Tracking.</p></li>
+          <li><h3>Geräteschlüssel mit 256 Bit</h3><p>Jedes gekoppelte Gerät hat einen eigenen Schlüssel. Der PC speichert davon nur den SHA-256-Hash. Fremde Geräte ohne Schlüssel werden abgewiesen.</p></li>
+          <li><h3>Prüfung von Host und Origin</h3><p>Der Server prüft bei jeder Anfrage Host und Origin, damit fremde Webseiten ihn nicht ansteuern.</p></li>
+          <li><h3>Dateien werden nie automatisch geöffnet</h3><p>Empfangene Dateien tragen die Windows-Markierung „aus dem Internet“. Gefährliche Dateinamen werden bereinigt.</p></li>
+          <li><h3>Links nur mit http und https</h3><p>Andere Adressarten nimmt iSynq nicht an.</p></li>
+          <li><h3>Firewall-Regel für das Heimnetz</h3><p>Der Installer öffnet nur Port 47474, nur für das Profil Privat und nur für das lokale Subnetz. Beim Deinstallieren wird die Regel entfernt.</p></li>
+        </ul>
+        <div class="callout reveal">
+          <p><strong>Version 0.1 überträgt unverschlüsselt per HTTP.</strong>
+          Wer im selben WLAN mitschneidet, kann Inhalte und den Zugangsschlüssel lesen. Nutze iSynq deshalb nur im eigenen Heim-WLAN und nicht in Café-, Hotel-, Uni- oder Firmen-WLANs. Eine Ende-zu-Ende-Verschlüsselung steht auf der Roadmap.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ablauf" aria-labelledby="h-ablauf">
+      <div class="wrap">
+        <h2 id="h-ablauf" class="reveal">So läuft die Einrichtung ab</h2>
+        <ol class="steps reveal">
+          <li><h3>Installieren</h3><p>Lade den Installer von GitHub Releases und starte ihn. Bei SmartScreen klickst du auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“.</p></li>
+          <li><h3>WLAN auf Privat stellen</h3><p>Stelle das WLAN in Windows auf „Privat“. iSynq ändert das Profil nie selbst.</p></li>
+          <li><h3>iPhone koppeln</h3><p>Klicke auf das Tray-Symbol und scanne den QR-Code mit der iPhone-Kamera. Dann legst du die Web-App über Safari auf den Home-Bildschirm.</p></li>
+          <li><h3>Senden</h3><p>Text eintippen und „An PC senden“ tippen. Fotos und Dateien wählst du über „Fotos &amp; Dateien“.</p></li>
+        </ol>
+        <p class="after reveal"><a class="more" href="einrichtung.html">Ausführliche Einrichtung</a></p>
+
+        <div class="two reveal">
+          <div class="panel">
+            <h3>Voraussetzungen</h3>
+            <ul>
+              <li>Windows 10 oder 11.</li>
+              <li>iPhone mit iOS 17.2 oder neuer empfohlen. Ab dieser Version bleibt die Kopplung beim Hinzufügen zum Home-Bildschirm erhalten.</li>
+              <li>PC und iPhone im selben WLAN, das WLAN in Windows auf „Privat“ gestellt.</li>
+            </ul>
           </div>
-          <div class="card">
-            <h3>Links</h3>
-            <p>Links landen in der Zwischenablage. Auf Wunsch öffnet iSynq sie gleich im Browser.</p>
-          </div>
-          <div class="card">
-            <h3>Fotos und Dateien</h3>
-            <p>Fotos, Videos und Dateien kommen unverändert in <code>Downloads\iSynq</code> an. Nichts wird überschrieben.</p>
-          </div>
-          <div class="card">
-            <h3>Benachrichtigung</h3>
-            <p>Windows zeigt dir kurz, was angekommen ist.</p>
-          </div>
-          <div class="card">
-            <h3>Verlauf</h3>
-            <p>Die letzten 50 Einträge, am PC und auf dem iPhone. Löschen mit einem Klick.</p>
-          </div>
-          <div class="card">
-            <h3>Teilen-Menü</h3>
-            <p>Mit einem iOS-Kurzbefehl sendest du aus jeder App. <a href="kurzbefehl.html">Anleitung</a></p>
+          <div class="panel">
+            <h3>Grenzen von Version 0.1</h3>
+            <ul>
+              <li>Senden vom iPhone ist immer eine aktive Aktion. iOS erlaubt kein Auslesen der Zwischenablage im Hintergrund.</li>
+              <li>Die Web-App zeigt neue Einträge nur, wenn sie geöffnet ist.</li>
+              <li>Der Installer ist nicht signiert, deshalb zeigt Windows SmartScreen eine Warnung.</li>
+              <li>Es geht nur von iPhone zu PC und nur im selben WLAN.</li>
+            </ul>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="grenzen">
+    <section class="section" id="faq" aria-labelledby="h-faq">
       <div class="wrap narrow">
-        <h2>Was (noch) nicht geht</h2>
-        <ul class="limit-list">
-          <li><strong>Senden ist auf dem iPhone immer eine aktive Aktion.</strong> iOS erlaubt keinen automatischen Abgleich der Zwischenablage im Hintergrund. Du tippst auf „Senden“ oder nutzt den Kurzbefehl.</li>
-          <li><strong>Die Web-App ist nur aktuell, solange sie offen ist.</strong> Sie lädt den Verlauf beim Öffnen und alle paar Sekunden neu.</li>
-          <li><strong>Nur im selben WLAN.</strong> Unterwegs funktioniert iSynq nicht.</li>
-          <li><strong>Unverschlüsselt.</strong> Die Verbindung läuft in dieser Version über HTTP. Mehr dazu unten.</li>
-          <li><strong>Nur iPhone → PC.</strong> Vom PC zum iPhone kommt später.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section class="section alt" id="datenschutz">
-      <div class="wrap narrow">
-        <h2>Datenschutz und Sicherheit</h2>
-        <ul class="check-list">
-          <li><strong>Keine Cloud, kein Konto.</strong> Die Daten gehen direkt vom iPhone zu deinem PC. Es gibt keinen iSynq-Server.</li>
-          <li><strong>Kein Tracking.</strong> Weder die App noch diese Seite laden externe Inhalte oder zählen Besucher.</li>
-          <li><strong>Gekoppelte Geräte.</strong> Nur Geräte, die den QR-Code gescannt haben, dürfen senden. Du kannst jedes Gerät am PC wieder entfernen.</li>
-          <li><strong>Nur im Heimnetz offen.</strong> Die Firewall-Regel gilt nur für private Netzwerke und dein lokales Subnetz.</li>
-          <li><strong>Dateien werden nie automatisch geöffnet.</strong> Gefährliche Dateinamen werden bereinigt, empfangene Dateien bekommen die übliche Windows-Warnung („aus dem Internet“).</li>
-        </ul>
-        <div class="callout">
-          <p><strong>Nur im eigenen WLAN benutzen.</strong>
-          Diese Version überträgt unverschlüsselt. Wer im selben WLAN mitschneidet, kann Inhalte und den Zugangsschlüssel lesen. Nutz iSynq deshalb nur im eigenen, vertrauenswürdigen Heim-WLAN, nicht in Hotel-, Uni-, Firmen- oder Café-WLANs. Verschlüsselung ist geplant.</p>
+        <h2 id="h-faq" class="reveal">Häufige Fragen</h2>
+        <div class="faq-list reveal">
+          <details><summary>Windows zeigt beim Installieren „Der Computer wurde durch Windows geschützt“.</summary><p>Das ist SmartScreen. Der Installer ist noch nicht signiert, deshalb kennt Windows ihn nicht. Klicke auf <strong>Weitere Informationen</strong> und dann auf <strong>Trotzdem ausführen</strong>. Den Quellcode kannst du auf GitHub ansehen.</p></details>
+          <details><summary>Das iPhone erreicht den PC nicht.</summary><p>Meist liegt es am WLAN-Profil oder an der Firewall. Stelle das WLAN am PC auf <em>Privat</em> (Einstellungen → Netzwerk und Internet → WLAN → dein Netzwerk → Netzwerkprofiltyp). Der Installer legt die Firewall-Regel für Port 47474 an. Prüfe außerdem, ob beide Geräte im selben WLAN sind, ob es ein Gäste-WLAN ist und ob auf dem iPhone ein VPN läuft. Details stehen in der <a href="einrichtung.html#probleme">Einrichtung</a>.</p></details>
+          <details><summary>Fragt Windows nach einer Firewall-Freigabe?</summary><p>Normalerweise nicht, der Installer legt die Regel an. Falls doch ein Fenster erscheint, erlaube nur <strong>Private Netzwerke</strong>.</p></details>
+          <details><summary>Warum gibt es keine App im App Store?</summary><p>Die iPhone-Seite ist eine Web-App, die direkt vom PC kommt. Du legst sie über Safari auf den Home-Bildschirm. Dafür braucht es keinen App-Store-Account und keinen Server.</p></details>
+          <details><summary>Kann iSynq die Zwischenablage automatisch abgleichen?</summary><p>Nein. iOS lässt Apps und Web-Apps nicht im Hintergrund auf die Zwischenablage zugreifen. Am schnellsten geht es mit dem Kurzbefehl „Zwischenablage an PC“, zum Beispiel per doppeltem Tippen auf die iPhone-Rückseite. Die <a href="kurzbefehl.html#zwischenablage">Anleitung</a> steht auf der Kurzbefehl-Seite.</p></details>
+          <details><summary>Wo landen meine Fotos? Warum HEIC?</summary><p>In <code>Downloads\iSynq</code>. iSynq ändert die Dateien nicht. Ob ein Foto als HEIC oder JPG ankommt, entscheidet iOS. Zum Öffnen von HEIC unter Windows brauchst du die „HEIF-Bilderweiterung“ aus dem Microsoft Store.</p></details>
+          <details><summary>Mein PC hat eine neue IP-Adresse.</summary><p>Dann scannst du den QR-Code neu und legst die Web-App noch einmal auf den Home-Bildschirm. Im Kurzbefehl passt du die URL an. Auf Dauer hilft es, dem PC im Router eine feste IP zu geben.</p></details>
+          <details><summary>Ist iSynq mit Apple verbunden?</summary><p>Nein. iSynq ist ein unabhängiges Open-Source-Projekt unter MIT-Lizenz.</p></details>
         </div>
       </div>
     </section>
 
-    <section class="section" id="voraussetzungen">
-      <div class="wrap narrow">
-        <h2>Voraussetzungen</h2>
-        <ul class="check-list">
-          <li>Windows 10 oder 11 (64 Bit)</li>
-          <li>iPhone, empfohlen ab iOS 17.2 (ältere Versionen gehen, du musst dann einmal mehr den Code eingeben)</li>
-          <li>PC und iPhone im selben WLAN, WLAN-Profil am PC auf <em>Privat</em></li>
+    <section class="section" id="roadmap" aria-labelledby="h-road">
+      <div class="wrap">
+        <h2 id="h-road" class="reveal">Roadmap</h2>
+        <p class="lead reveal">Diese Punkte sind geplant und noch nicht in Version 0.1 enthalten.</p>
+        <ul class="road reveal">
+          <li>Senden vom PC zum iPhone <span class="badge">geplant</span></li>
+          <li>Tastenkürzel <span class="badge">geplant</span></li>
+          <li>Ende-zu-Ende-Verschlüsselung <span class="badge">geplant</span></li>
+          <li>Nutzung außerhalb des WLANs über ein Relay <span class="badge">geplant</span></li>
+          <li>Mehrere Geräte <span class="badge">geplant</span></li>
         </ul>
       </div>
     </section>
 
-    <section class="section alt faq" id="faq">
-      <div class="wrap narrow">
-        <h2>Häufige Fragen</h2>
-
-        <details>
-          <summary>Windows zeigt beim Installieren „Der Computer wurde durch Windows geschützt“.</summary>
-          <p>Das ist SmartScreen. Der Installer ist (noch) nicht signiert, deshalb kennt Windows ihn nicht. Klick auf <strong>Weitere Informationen</strong> und dann auf <strong>Trotzdem ausführen</strong>. Den Quellcode kannst du auf GitHub ansehen.</p>
-        </details>
-
-        <details>
-          <summary>Das iPhone erreicht den PC nicht.</summary>
-          <p>Meist liegt es am WLAN-Profil oder an der Firewall. Stell das WLAN am PC auf <em>Privat</em> (Einstellungen → Netzwerk und Internet → WLAN → dein Netzwerk → Netzwerkprofiltyp). Der Installer legt die Firewall-Regel für Port 47474 an. Prüf außerdem: gleiches WLAN, kein Gäste-WLAN, kein VPN auf dem iPhone. Details in der <a href="einrichtung.html#probleme">Einrichtung</a>.</p>
-        </details>
-
-        <details>
-          <summary>Fragt Windows nach einer Firewall-Freigabe?</summary>
-          <p>Normalerweise nicht, der Installer erledigt das. Falls doch ein Fenster kommt: Erlaube nur <strong>Private Netzwerke</strong>, nicht „Öffentliche Netzwerke“.</p>
-        </details>
-
-        <details>
-          <summary>Warum gibt es keine App im App Store?</summary>
-          <p>Die iPhone-Seite ist eine Web-App, die direkt vom PC kommt. Du legst sie über Safari auf den Home-Bildschirm. So braucht es keinen App-Store-Account und keinen Server.</p>
-        </details>
-
-        <details>
-          <summary>Kann iSynq die Zwischenablage automatisch abgleichen?</summary>
-          <p>Nein. iOS lässt Apps und Web-Apps nicht im Hintergrund auf die Zwischenablage zugreifen. Am schnellsten geht es mit dem Kurzbefehl „Zwischenablage an PC“, z. B. per doppeltem Tippen auf die iPhone-Rückseite.</p>
-        </details>
-
-        <details>
-          <summary>Wo landen meine Fotos? Warum HEIC?</summary>
-          <p>In <code>Downloads\iSynq</code>. iSynq ändert die Dateien nicht. Ob ein Foto als HEIC oder JPG kommt, entscheidet iOS. Zum Öffnen von HEIC unter Windows brauchst du die „HEIF-Bilderweiterung“ aus dem Microsoft Store.</p>
-        </details>
-
-        <details>
-          <summary>Mein PC hat eine neue IP-Adresse.</summary>
-          <p>Dann scannst du den QR-Code neu und legst die Web-App noch einmal auf den Home-Bildschirm. Im Kurzbefehl passt du die URL an. Dauerhaft hilft es, dem PC im Router eine feste IP zu geben.</p>
-        </details>
-
-        <details>
-          <summary>Ist iSynq mit Apple verbunden?</summary>
-          <p>Nein. iSynq ist ein unabhängiges Open-Source-Projekt.</p>
-        </details>
+    <section class="cta" aria-labelledby="h-cta">
+      <div class="wrap">
+        <h2 id="h-cta" class="reveal">iSynq für Windows herunterladen.</h2>
+        <p class="reveal d1">Kostenlos und Open Source unter MIT-Lizenz. Version 0.1 ist eine Vorschau.</p>
+        <div class="actions reveal d2">
+          <a class="btn" href="https://github.com/xeminz/iSynq/releases/latest">Download für Windows</a>
+          <a class="more" href="https://github.com/xeminz/iSynq">Quellcode auf GitHub</a>
+        </div>
       </div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="wrap">
-      <p>iSynq ist nicht mit Apple verbunden. iPhone ist eine Marke von Apple Inc.</p>
-      <p><a href="https://github.com/xeminz/iSynq">GitHub</a> · <a href="https://github.com/xeminz/iSynq/blob/main/LICENSE">MIT-Lizenz</a></p>
+  <footer class="foot">
+    <div class="foot-in">
+      <div class="foot-notes">
+        <p>Version 0.1 ist eine Vorschau. Die Übertragung läuft unverschlüsselt per HTTP und ist nur für das eigene Heim-WLAN gedacht.</p>
+        <p>iPhone, AirDrop und Mac sind Marken von Apple Inc. iSynq ist nicht mit Apple verbunden.</p>
+      </div>
+      <div class="foot-cols">
+        <div>
+          <h2>Produkt</h2>
+          <ul>
+            <li><a href="./#funktionen">Funktionen</a></li>
+            <li><a href="./#sicherheit">Sicherheit</a></li>
+            <li><a href="./#roadmap">Roadmap</a></li>
+            <li><a href="https://github.com/xeminz/iSynq/releases/latest">Download für Windows</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Hilfe</h2>
+          <ul>
+            <li><a href="einrichtung.html">Einrichtung</a></li>
+            <li><a href="kurzbefehl.html">Kurzbefehl</a></li>
+            <li><a href="./#faq">Häufige Fragen</a></li>
+            <li><a href="einrichtung.html#probleme">Wenn es nicht klappt</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Projekt</h2>
+          <ul>
+            <li><a href="https://github.com/xeminz/iSynq">Quellcode auf GitHub</a></li>
+            <li><a href="https://github.com/xeminz/iSynq/releases/latest">Releases</a></li>
+            <li><a href="https://github.com/xeminz/iSynq/blob/main/LICENSE">MIT-Lizenz</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Rechtliches</h2>
+          <ul>
+            <li><a href="datenschutz.html">Datenschutz</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="foot-copy">© 2026 xeminz · MIT-Lizenz</p>
     </div>
   </footer>
 </body>

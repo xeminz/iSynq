@@ -55,7 +55,7 @@ jobs:
           releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('iSynq {0}', github.ref_name) || '' }}
           releaseDraft: false
           # v0.x und Tags mit "-" (z. B. v1.0.0-beta.1) sind Vorabversionen.
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           uploadWorkflowArtifacts: ${{ !startsWith(github.ref, 'refs/tags/') }}
           args: "--bundles nsis"
           releaseBody: |
