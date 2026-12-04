@@ -1,0 +1,21 @@
+# Dependencies / build output
+node_modules
+dist
+dist-ssr
+target
+/src-tauri/target
+/src-tauri/gen/schemas
+*.local
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.sw?
