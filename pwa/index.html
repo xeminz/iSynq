@@ -1,13 +1,241 @@
 <!doctype html>
 <html lang="de">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Brücke" />
-    <title>Brücke</title>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="iSynq" />
+    <meta name="application-name" content="iSynq" />
+    <title>iSynq</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="icons/logo.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
   </head>
   <body>
-    <h1>Brücke</h1>
+    <noscript>
+      <p class="noscript">iSynq braucht JavaScript. Bitte schalte es in den Safari-Einstellungen ein.</p>
+    </noscript>
+
+    <!-- Netzwerkfehler (global) -->
+    <div id="net-error" class="banner banner-error" role="alert" hidden>
+      <p id="net-error-text" class="banner-text"></p>
+      <button id="net-error-retry" type="button" class="btn btn-small btn-light">Nochmal versuchen</button>
+    </div>
+
+    <!-- 0: Laden -->
+    <main id="screen-loading" class="screen screen-center" aria-busy="true">
+      <img class="logo" src="icons/logo.svg" alt="" width="72" height="72" />
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="muted">Verbinde mit dem PC …</p>
+    </main>
+
+    <!-- 1: Kopplung -->
+    <main id="screen-pair" class="screen" hidden>
+      <header class="hero">
+        <img class="logo" src="icons/logo.svg" alt="" width="72" height="72" />
+        <h1>iSynq</h1>
+        <p class="lead">Scanne den QR-Code im iSynq-Fenster am PC mit der Kamera deines iPhones.</p>
+      </header>
+
+      <p id="pair-notice" class="banner banner-warn" role="status" hidden></p>
+
+      <section class="card">
+        <h2 class="card-title">Oder gib den Code ein</h2>
+        <form id="pair-form" class="form" novalidate>
+          <label class="field">
+            <span class="field-label">Code vom PC</span>
+            <input
+              id="pair-code"
+              class="input input-code"
+              type="text"
+              name="code"
+              inputmode="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="20"
+              placeholder="ABCD 2345"
+              required
+            />
+          </label>
+          <label class="field">
+            <span class="field-label">Name für dieses Gerät</span>
+            <input
+              id="pair-name"
+              class="input"
+              type="text"
+              name="name"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              maxlength="64"
+              value="iPhone"
+            />
+          </label>
+          <p id="pair-error" class="form-error" role="alert" hidden></p>
+          <button id="pair-submit" type="submit" class="btn btn-primary btn-block">Koppeln</button>
+        </form>
+      </section>
+
+      <p class="hint">Nur im eigenen WLAN benutzen. Nicht in Hotel-, Uni-, Firmen- oder Café-WLANs.</p>
+    </main>
+
+    <!-- 2: Gekoppelt -->
+    <main id="screen-paired" class="screen" hidden>
+      <header class="hero">
+        <div class="check" aria-hidden="true">✓</div>
+        <h1>Gekoppelt</h1>
+        <p class="lead">Verbunden mit <strong id="paired-pc"></strong>.</p>
+      </header>
+
+      <section id="paired-a2hs" class="card" hidden>
+        <h2 class="card-title">Auf den Home-Bildschirm legen</h2>
+        <ol class="steps">
+          <li>Tippe in Safari auf <strong>Teilen</strong> <span class="share-icon" aria-hidden="true"></span>.</li>
+          <li>Wähle <strong>Zum Home-Bildschirm</strong>.</li>
+          <li>Tippe auf <strong>Hinzufügen</strong>.</li>
+        </ol>
+        <p class="muted small">Fragt die App danach nach einem Code, gib den Code aus dem PC-Fenster ein.</p>
+      </section>
+
+      <button id="paired-continue" type="button" class="btn btn-primary btn-block">Weiter</button>
+    </main>
+
+    <!-- 3: Hauptansicht -->
+    <main id="screen-main" class="screen" hidden>
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1>iSynq</h1>
+          <p class="muted small">Verbunden mit <span id="main-pc"></span></p>
+        </div>
+        <button id="open-settings" type="button" class="icon-btn" aria-label="Einstellungen">
+          <span class="gear" aria-hidden="true">⚙︎</span>
+        </button>
+      </header>
+
+      <section id="a2hs-hint" class="card card-hint" hidden>
+        <p class="small">
+          Tipp: Tippe auf <strong>Teilen</strong> <span class="share-icon" aria-hidden="true"></span> →
+          <strong>Zum Home-Bildschirm</strong>, dann ist iSynq immer griffbereit.
+        </p>
+        <button id="a2hs-dismiss" type="button" class="btn btn-small btn-plain">Ausblenden</button>
+      </section>
+
+      <section class="card">
+        <label for="text-input" class="card-title">Text oder Link</label>
+        <textarea
+          id="text-input"
+          class="input textarea"
+          rows="4"
+          autocomplete="off"
+          placeholder="Text oder Link eingeben …"
+        ></textarea>
+        <button id="send-text" type="button" class="btn btn-primary btn-block">An PC senden</button>
+        <p id="text-status" class="status" role="status" hidden></p>
+      </section>
+
+      <section class="card">
+        <input id="file-input" class="visually-hidden" type="file" multiple />
+        <label for="file-input" id="file-label" class="btn btn-secondary btn-block" role="button" tabindex="0">
+          Fotos &amp; Dateien
+        </label>
+        <div id="upload-panel" class="upload-panel" hidden>
+          <div class="upload-head">
+            <p id="upload-overall" class="upload-overall"></p>
+            <button id="upload-retry" type="button" class="btn btn-small btn-plain" hidden>Erneut senden</button>
+          </div>
+          <ul id="upload-list" class="upload-list"></ul>
+          <p id="upload-note" class="muted small">Lass die App offen, bis alles gesendet ist.</p>
+        </div>
+      </section>
+
+      <section class="card card-list">
+        <div class="list-head">
+          <h2 class="card-title">Verlauf</h2>
+          <button id="clear-history" type="button" class="btn btn-small btn-plain btn-danger">Verlauf löschen</button>
+        </div>
+        <ul id="history-list" class="history"></ul>
+        <p id="history-empty" class="muted empty" hidden>Noch nichts gesendet.</p>
+      </section>
+
+      <p class="hint">Nur im eigenen WLAN benutzen.</p>
+    </main>
+
+    <!-- Einstellungen -->
+    <div id="settings" class="sheet-wrap" hidden>
+      <div id="settings-backdrop" class="sheet-backdrop"></div>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <header class="sheet-head">
+          <h2 id="settings-title">Einstellungen</h2>
+          <button id="close-settings" type="button" class="btn btn-small btn-plain">Fertig</button>
+        </header>
+
+        <dl class="info-list">
+          <div class="info-row">
+            <dt>Dieses Gerät</dt>
+            <dd id="settings-device"></dd>
+          </div>
+          <div class="info-row">
+            <dt>PC</dt>
+            <dd id="settings-pc"></dd>
+          </div>
+        </dl>
+
+        <div class="sheet-section">
+          <h3>Kurzbefehl</h3>
+          <p class="muted small">
+            Mit einem iOS-Kurzbefehl kannst du direkt aus dem Teilen-Menü an den PC senden.
+          </p>
+          <button id="shortcut-create" type="button" class="btn btn-secondary btn-block">Kurzbefehl einrichten</button>
+          <p id="shortcut-error" class="form-error" role="alert" hidden></p>
+
+          <div id="shortcut-result" class="shortcut-result" hidden>
+            <p class="banner banner-warn small">
+              Gib den Kurzbefehl nicht weiter und teile ihn nicht per iCloud-Link. Er enthält deinen Schlüssel.
+            </p>
+            <div class="copy-field">
+              <span class="field-label">URL</span>
+              <code id="shortcut-url" class="code-value"></code>
+              <button id="copy-shortcut-url" type="button" class="btn btn-small btn-secondary">Kopieren</button>
+            </div>
+            <div class="copy-field">
+              <span class="field-label">Token</span>
+              <code id="shortcut-token" class="code-value"></code>
+              <button id="copy-shortcut-token" type="button" class="btn btn-small btn-secondary">Kopieren</button>
+            </div>
+            <p class="muted small">
+              Jeder Klick auf „Kurzbefehl einrichten“ erzeugt einen neuen Schlüssel. Alte entfernst du am PC unter Geräte.
+            </p>
+          </div>
+
+          <a
+            class="link"
+            href="https://xeminz.github.io/iSynq/kurzbefehl.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Anleitung: Kurzbefehl einrichten</a
+          >
+        </div>
+
+        <div class="sheet-section">
+          <button id="repair" type="button" class="btn btn-plain btn-block">Neu koppeln</button>
+          <p class="hint">Hinweis: nur im eigenen WLAN benutzen. Die Verbindung ist nicht verschlüsselt.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Kurze Rückmeldung -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </body>
 </html>

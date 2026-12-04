@@ -1,0 +1,78 @@
+name: Release
+
+# Tag "v*" pushen (z. B. v0.1.0) -> Windows-Installer bauen und als GitHub-Release veröffentlichen.
+# Manuell gestartet (workflow_dispatch) auf einem Branch: nur bauen, Installer als Workflow-Artefakt.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag passt zur Version in tauri.conf.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            Write-Error "Tag $env:GITHUB_REF_NAME passt nicht zu Version $version in src-tauri/tauri.conf.json"
+            exit 1
+          }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: npm ci
+        run: npm ci
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Leer bei manuellem Start auf einem Branch -> kein Release, nur Artefakt.
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/') && format('iSynq {0}', github.ref_name) || '' }}
+          releaseDraft: false
+          # v0.x und Tags mit "-" (z. B. v1.0.0-beta.1) sind Vorabversionen.
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') || contains(github.ref_name, '-') }}
+          uploadWorkflowArtifacts: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          args: "--bundles nsis"
+          releaseBody: |
+            iSynq für Windows: Text, Links, Fotos und Dateien vom iPhone direkt auf deinen PC – über dein WLAN, ohne Account und ohne Cloud.
+
+            **Was drin ist**
+            - Koppeln per QR-Code
+            - Text und Links vom iPhone landen in der Zwischenablage (Links auf Wunsch im Browser)
+            - Fotos und Dateien landen in `Downloads\iSynq`
+            - Verlauf der letzten 50 Einträge
+            - Der Installer legt eine Firewall-Regel an: nur Port 47474, nur Netzwerkprofil „Privat“, nur lokales Subnetz
+
+            **Installieren**
+            1. Lade unten die Datei `iSynq_…_x64-setup.exe` herunter und starte sie.
+            2. Der Installer ist nicht signiert. Windows SmartScreen warnt deshalb: Klick auf **Weitere Informationen → Trotzdem ausführen**.
+            3. Der Installer braucht Adminrechte (für die Firewall-Regel).
+
+            Einrichtung Schritt für Schritt: https://xeminz.github.io/iSynq/einrichtung.html
+
+            Wichtig: Nur im eigenen, vertrauenswürdigen Heim-WLAN benutzen. Nicht in Hotel-, Uni-, Firmen- oder Café-WLANs.

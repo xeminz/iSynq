@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Einrichtung – iSynq</title>
+  <meta name="description" content="iSynq einrichten: installieren, WLAN auf Privat stellen, iPhone per QR-Code koppeln und zum Home-Bildschirm hinzufügen.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#3B5BFD">
+  <link rel="icon" type="image/png" href="assets/brand/favicon.png">
+  <link rel="apple-touch-icon" href="assets/brand/app-icon-512.png">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="iSynq">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="iSynq einrichten">
+  <meta property="og:description" content="Installieren, WLAN auf Privat stellen, iPhone per QR-Code koppeln.">
+  <meta property="og:url" content="https://xeminz.github.io/iSynq/einrichtung.html">
+  <meta property="og:image" content="https://xeminz.github.io/iSynq/assets/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <img src="assets/brand/logo.svg" alt="" width="30" height="30">
+        <span>iSynq</span>
+      </a>
+      <nav class="site-nav" aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="./#so-gehts">So geht's</a></li>
+          <li><a href="einrichtung.html" aria-current="page">Einrichtung</a></li>
+          <li><a href="kurzbefehl.html">Kurzbefehl</a></li>
+          <li><a href="./#faq">FAQ</a></li>
+          <li><a href="https://github.com/xeminz/iSynq">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inhalt" class="wrap narrow doc">
+    <div class="page-head">
+      <h1>Einrichtung</h1>
+      <p class="lead">In etwa 5 Minuten bist du startklar. Du brauchst deinen Windows-PC und dein iPhone im selben WLAN.</p>
+      <nav class="toc" aria-label="Inhalt">
+        <strong>Inhalt</strong>
+        <ol>
+          <li><a href="#installieren">Installieren</a></li>
+          <li><a href="#wlan">WLAN auf Privat stellen</a></li>
+          <li><a href="#firewall">Firewall</a></li>
+          <li><a href="#koppeln">iPhone koppeln</a></li>
+          <li><a href="#home">Zum Home-Bildschirm</a></li>
+          <li><a href="#benutzen">Benutzen</a></li>
+          <li><a href="#probleme">Wenn es nicht klappt</a></li>
+        </ol>
+      </nav>
+    </div>
+
+    <div class="callout">
+      <p><strong>Nur im eigenen WLAN.</strong>
+      Diese Version überträgt unverschlüsselt. Nutz iSynq nur im eigenen, vertrauenswürdigen Heim-WLAN, nicht in Hotel-, Uni-, Firmen- oder Café-WLANs.</p>
+    </div>
+
+    <h2 id="installieren">1. Installieren</h2>
+    <ol>
+      <li>Lade die neueste Version von <a href="https://github.com/xeminz/iSynq/releases/latest">GitHub Releases</a> herunter (Datei <code>iSynq_…_x64-setup.exe</code>).</li>
+      <li>Starte den Installer. Weil er nicht signiert ist, meldet sich Windows SmartScreen mit „Der Computer wurde durch Windows geschützt“. Klick auf <strong>Weitere Informationen</strong> → <strong>Trotzdem ausführen</strong>.</li>
+      <li>Bestätige die Administrator-Abfrage. Der Installer braucht sie für die Firewall-Regel.</li>
+      <li>Nach dem Start erscheint iSynq als Symbol unten rechts im Tray (eventuell hinter dem Pfeil <strong>^</strong>).</li>
+    </ol>
+
+    <h2 id="wlan">2. WLAN auf Privat stellen</h2>
+    <p>Windows blockiert eingehende Verbindungen in Netzen mit dem Profil <em>Öffentlich</em>. Das ist gut so, für dein Heimnetz brauchst du aber <em>Privat</em>.</p>
+    <ol>
+      <li>Öffne <strong>Einstellungen</strong> → <strong>Netzwerk und Internet</strong> → <strong>WLAN</strong>.</li>
+      <li>Klick auf dein Netzwerk (bzw. „Eigenschaften“).</li>
+      <li>Unter <strong>Netzwerkprofiltyp</strong> wählst du <strong>Privates Netzwerk</strong>.</li>
+    </ol>
+    <p>iSynq ändert das Profil nie selbst. Steht dein WLAN auf <em>Öffentlich</em>, zeigt das iSynq-Fenster einen Hinweis.</p>
+    <p class="note">Mach das nur in deinem eigenen WLAN. In fremden Netzen bleibt das Profil auf <em>Öffentlich</em> und iSynq ist dort nicht erreichbar.</p>
+
+    <h2 id="firewall">3. Firewall</h2>
+    <p>Der Installer legt eine Regel an: eingehend, TCP-Port 47474, nur Profil <em>Privat</em>, nur dein lokales Subnetz. Bei der Deinstallation wird sie entfernt. Du musst nichts tun.</p>
+    <p>Nur wenn du iSynq aus dem Quellcode startest, legst du die Regel selbst an. Öffne dazu PowerShell <strong>als Administrator</strong>:</p>
+    <pre><code>New-NetFirewallRule -DisplayName "iSynq" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 47474 -Profile Private -RemoteAddress LocalSubnet</code></pre>
+    <p>Kommt trotzdem eine Firewall-Abfrage, erlaube nur <strong>Private Netzwerke</strong>.</p>
+
+    <h2 id="koppeln">4. iPhone koppeln</h2>
+    <ol>
+      <li>Klick auf das iSynq-Symbol im Tray. Das Fenster zeigt „Server läuft“, die Adresse und einen QR-Code.</li>
+      <li>Öffne auf dem iPhone die <strong>Kamera</strong> und halte sie auf den QR-Code. Tippe auf den Link, der erscheint.</li>
+      <li>Safari öffnet die iSynq-Web-App und zeigt „Gekoppelt ✓“.</li>
+    </ol>
+    <p>Der QR-Code gilt 10 Minuten. Danach klickst du auf <strong>Neuer Code</strong>. Klappt der Scan nicht, öffne die angezeigte Adresse in Safari und tippe den 8-stelligen Code ein.</p>
+    <p>Mehrere Adressen im Fenster? Wähl die deines WLAN-Adapters.</p>
+
+    <h2 id="home">5. Zum Home-Bildschirm</h2>
+    <ol>
+      <li>Tippe in Safari auf <strong>Teilen</strong> (Quadrat mit Pfeil).</li>
+      <li>Wähle <strong>Zum Home-Bildschirm</strong> → <strong>Hinzufügen</strong>.</li>
+      <li>Starte iSynq ab jetzt über das Symbol auf dem Home-Bildschirm.</li>
+    </ol>
+    <p>Ab iOS 17.2 bleibt die Kopplung dabei erhalten. Bei älteren Versionen fragt die Home-Bildschirm-App einmal nach dem Code. Hol dir dann am PC einen neuen Code.</p>
+
+    <h2 id="benutzen">6. Benutzen</h2>
+    <ul>
+      <li><strong>Text:</strong> eintippen oder einfügen, <strong>An PC senden</strong>. Am PC liegt er in der Zwischenablage, <kbd>Strg</kbd>+<kbd>V</kbd>.</li>
+      <li><strong>Link:</strong> genauso. Mit „Links automatisch öffnen“ (Windows-Fenster, Einstellungen) öffnet der PC ihn direkt im Browser.</li>
+      <li><strong>Fotos &amp; Dateien:</strong> antippen, Fotos oder Dateien wählen. Sie landen in <code>Downloads\iSynq</code>.</li>
+      <li><strong>Aus anderen Apps:</strong> Mit dem <a href="kurzbefehl.html">Kurzbefehl</a> geht's direkt über das Teilen-Menü.</li>
+    </ul>
+    <p>Geräte entfernst du im Windows-Fenster unter <strong>Geräte</strong>. Ein entferntes iPhone muss sich neu koppeln.</p>
+
+    <h2 id="probleme">7. Wenn es nicht klappt</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Problem</th><th scope="col">Lösung</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>iPhone kann die Seite nicht öffnen</td>
+            <td>Gleiches WLAN? Kein Gäste-WLAN, kein VPN auf dem iPhone? WLAN-Profil am PC auf <em>Privat</em>? Läuft iSynq (Tray-Symbol)? Richtige Adresse gewählt?</td>
+          </tr>
+          <tr>
+            <td>Am PC selbst geht <code>http://localhost:47474/api/health</code>, am iPhone nicht</td>
+            <td>Fast immer Firewall oder WLAN-Profil. Manche Router trennen Geräte im WLAN voneinander („Client-Isolation“, „AP-Isolation“), das muss aus sein.</td>
+          </tr>
+          <tr>
+            <td>Hinweis „Öffentliches Netz“ im Fenster</td>
+            <td>Schritt 2 wiederholen, dann das Fenster neu öffnen.</td>
+          </tr>
+          <tr>
+            <td>„Code falsch“ oder abgelaufen</td>
+            <td>Am PC auf <strong>Neuer Code</strong> klicken. Nach mehreren Fehlversuchen sperrt iSynq kurz (1 Minute).</td>
+          </tr>
+          <tr>
+            <td>Web-App zeigt „Bitte neu koppeln“</td>
+            <td>Das Gerät wurde am PC entfernt. Neu koppeln (Schritt 4).</td>
+          </tr>
+          <tr>
+            <td>Ging gestern, heute nicht</td>
+            <td>Der PC hat wahrscheinlich eine neue IP. QR-Code neu scannen und die Web-App neu zum Home-Bildschirm hinzufügen. Dauerhaft: im Router eine feste IP für den PC vergeben.</td>
+          </tr>
+          <tr>
+            <td>Keine Benachrichtigung am PC</td>
+            <td>Windows-Einstellungen → System → Benachrichtigungen prüfen, „Nicht stören“ aus.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>iSynq ist nicht mit Apple verbunden. iPhone ist eine Marke von Apple Inc.</p>
+      <p><a href="https://github.com/xeminz/iSynq">GitHub</a> · <a href="https://github.com/xeminz/iSynq/blob/main/LICENSE">MIT-Lizenz</a></p>
+    </div>
+  </footer>
+</body>
+</html>

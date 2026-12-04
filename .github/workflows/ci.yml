@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: npm ci
+        run: npm ci
+
+      # Baut auch dist/, das tauri::generate_context! beim Rust-Build braucht.
+      - name: Frontend bauen
+        run: npm run build
+
+      - name: PWA-Syntax prüfen
+        run: node --check pwa/app.js
+
+      - name: Rust-Tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml

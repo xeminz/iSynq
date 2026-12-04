@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kurzbefehl einrichten – iSynq</title>
+  <meta name="description" content="Schritt für Schritt: iOS-Kurzbefehl, der Text, Links, Fotos und Dateien aus dem Teilen-Menü an deinen PC schickt.">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#3B5BFD">
+  <link rel="icon" type="image/png" href="assets/brand/favicon.png">
+  <link rel="apple-touch-icon" href="assets/brand/app-icon-512.png">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="iSynq">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="iSynq: Kurzbefehl einrichten">
+  <meta property="og:description" content="Text, Links, Fotos und Dateien aus dem Teilen-Menü an deinen PC schicken.">
+  <meta property="og:url" content="https://xeminz.github.io/iSynq/kurzbefehl.html">
+  <meta property="og:image" content="https://xeminz.github.io/iSynq/assets/brand/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <a class="skip" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <img src="assets/brand/logo.svg" alt="" width="30" height="30">
+        <span>iSynq</span>
+      </a>
+      <nav class="site-nav" aria-label="Hauptnavigation">
+        <ul>
+          <li><a href="./#so-gehts">So geht's</a></li>
+          <li><a href="einrichtung.html">Einrichtung</a></li>
+          <li><a href="kurzbefehl.html" aria-current="page">Kurzbefehl</a></li>
+          <li><a href="./#faq">FAQ</a></li>
+          <li><a href="https://github.com/xeminz/iSynq">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="inhalt" class="wrap narrow doc">
+    <div class="page-head">
+      <h1>Kurzbefehl einrichten</h1>
+      <p class="lead">Mit dem Kurzbefehl schickst du Text, Links, Fotos und Dateien direkt aus dem Teilen-Menü an deinen PC, ohne die Web-App zu öffnen.</p>
+      <p>Einen fertigen Kurzbefehl zum Laden gibt es nicht: Unter Windows lässt sich keine <code>.shortcut</code>-Datei signieren. Du baust ihn einmal selbst. Das dauert etwa 10 Minuten.</p>
+      <nav class="toc" aria-label="Inhalt">
+        <strong>Inhalt</strong>
+        <ol>
+          <li><a href="#vorbereitung">Vorbereitung</a></li>
+          <li><a href="#an-pc-senden">Kurzbefehl „An PC senden“</a></li>
+          <li><a href="#uebersicht">So sieht er fertig aus</a></li>
+          <li><a href="#benutzen">Benutzen</a></li>
+          <li><a href="#zwischenablage">Mini-Kurzbefehl „Zwischenablage an PC“</a></li>
+          <li><a href="#einfach">Einfachere Variante</a></li>
+          <li><a href="#fehler">Fehlerbehebung</a></li>
+        </ol>
+      </nav>
+    </div>
+
+    <p class="note"><strong>Zu den Bezeichnungen:</strong> Die Aktionsnamen stammen aus der Kurzbefehle-App auf Deutsch (iOS 17/18). Je nach iOS-Version können einzelne Feldnamen leicht abweichen. Nicht auf jeder Version geprüft sind vor allem die Aktion „Typ abrufen“ und die Feldnamen in „Inhalte von URL abrufen“ (Methode, Header, Anfragetext). Wenn etwas anders heißt, such nach dem ähnlichsten Eintrag.</p>
+
+    <h2 id="vorbereitung">Vorbereitung</h2>
+    <ol>
+      <li>iSynq läuft auf dem PC, dein iPhone ist gekoppelt (<a href="einrichtung.html">Einrichtung</a>).</li>
+      <li>Öffne die iSynq-Web-App auf dem iPhone und tippe auf <strong>Kurzbefehl einrichten</strong>.</li>
+      <li>Du siehst zwei Werte mit Kopieren-Buttons:
+        <ul>
+          <li><strong>URL</strong>, z. B. <code>http://192.168.178.23:47474</code></li>
+          <li><strong>Token</strong>, eine lange Zeichenkette</li>
+        </ul>
+        Lass die Seite offen. Du kopierst die Werte gleich nacheinander.
+      </li>
+    </ol>
+    <div class="callout">
+      <p><strong>Teile den Kurzbefehl nie per iCloud-Link.</strong>
+      Er enthält deinen Token. Wer den Token hat, kann Dateien auf deinen PC schicken. Falls es doch passiert: Gerät „Kurzbefehl“ im Windows-Fenster entfernen und neu einrichten.</p>
+    </div>
+
+    <h2 id="an-pc-senden">Kurzbefehl „An PC senden“</h2>
+
+    <h3>1. Anlegen und Teilen-Menü einschalten</h3>
+    <ol>
+      <li>Öffne die App <strong>Kurzbefehle</strong> → Tab <strong>Kurzbefehle</strong> → <strong>+</strong> (oben rechts).</li>
+      <li>Tippe oben auf den Namen und nenne ihn <strong>An PC senden</strong>.</li>
+      <li>Tippe auf <strong>ⓘ</strong> (Details) und schalte <strong>Im Share-Sheet anzeigen</strong> ein. Tippe auf <strong>Fertig</strong>.</li>
+      <li>Oben im Kurzbefehl steht jetzt ein Block wie <strong>„Empfange Beliebig von Share-Sheet“</strong>.
+        <ul>
+          <li>Tippe auf <strong>Beliebig</strong> und lass nur diese Typen an: <strong>Bilder, Dateien, Medien, Safari-Webseiten, Text, URLs</strong>.</li>
+          <li>Darunter steht <strong>„Falls keine Eingabe: Fortfahren“</strong>. Tippe auf <strong>Fortfahren</strong> und wähle <strong>Zwischenablage abrufen</strong>.</li>
+        </ul>
+        So sendet der Kurzbefehl die Zwischenablage, wenn du ihn ohne Teilen startest.
+      </li>
+    </ol>
+
+    <h3>2. URL und Token hinterlegen</h3>
+    <ol start="5">
+      <li>Füge die Aktion <span class="action">„Text“</span> hinzu und füge die <strong>URL</strong> aus der Web-App ein (z. B. <code>http://192.168.178.23:47474</code>, ohne <code>/</code> am Ende).</li>
+      <li>Füge darunter <span class="action">„Variable festlegen“</span> hinzu. Name: <strong>PC</strong>. Eingabe: <strong>Text</strong> (die Ausgabe der vorigen Aktion).</li>
+      <li>Füge noch einmal <span class="action">„Text“</span> hinzu und füge den <strong>Token</strong> ein.</li>
+      <li>Füge <span class="action">„Variable festlegen“</span> hinzu. Name: <strong>TOKEN</strong>. Eingabe: <strong>Text</strong>.</li>
+    </ol>
+
+    <h3>3. Eingabe unterscheiden</h3>
+    <ol start="9">
+      <li>Füge <span class="action">„Typ abrufen“</span> hinzu. Eingabe: <strong>Kurzbefehleingabe</strong>.</li>
+      <li>Füge <span class="action">„Wenn“</span> hinzu und stell es so ein: <strong>Wenn <code>Typ</code> <code>enthält</code> <code>Text</code></strong>. Die App legt automatisch <strong>Sonst</strong> und <strong>Ende Wenn</strong> an.</li>
+    </ol>
+
+    <h3>4. Zweig „Text“ (zwischen Wenn und Sonst)</h3>
+    <ol start="11">
+      <li>Zieh <span class="action">„Inhalte von URL abrufen“</span> zwischen <strong>Wenn</strong> und <strong>Sonst</strong> und richte sie so ein:
+        <ul>
+          <li><strong>URL:</strong> Tippe ins URL-Feld, setz die Variable <strong>PC</strong> ein und tipp direkt dahinter <code>/api/text</code>.</li>
+          <li>Tippe auf den Pfeil <strong>›</strong> bzw. <strong>Mehr anzeigen</strong>, damit die Optionen erscheinen.</li>
+          <li><strong>Methode:</strong> <code>POST</code></li>
+          <li><strong>Header:</strong> „Neuen Header hinzufügen“ → Schlüssel <code>Authorization</code>, Wert: <code>Bearer </code> (mit Leerzeichen) und dahinter die Variable <strong>TOKEN</strong>.</li>
+          <li><strong>Anfragetext:</strong> <strong>JSON</strong> → „Neues Feld hinzufügen“ → <strong>Text</strong> → Schlüssel <code>text</code>, Wert: Variable <strong>Kurzbefehleingabe</strong>.</li>
+        </ul>
+      </li>
+    </ol>
+
+    <h3>5. Zweig „Link oder Foto/Datei“ (zwischen Sonst und Ende Wenn)</h3>
+    <ol start="12">
+      <li>Zieh <span class="action">„URLs aus Eingabe abrufen“</span> unter <strong>Sonst</strong>. Eingabe: <strong>Kurzbefehleingabe</strong>.</li>
+      <li>Darunter ein zweites <span class="action">„Wenn“</span>: <strong>Wenn <code>URLs</code> <code>hat beliebigen Wert</code></strong>.</li>
+      <li>Zwischen dieses <strong>Wenn</strong> und sein <strong>Sonst</strong>: <span class="action">„Inhalte von URL abrufen“</span> wie in Schritt 11, aber im JSON-Feld <code>text</code> als Wert die Variable <strong>URLs</strong>.<br>
+        Tipp: Halt die Aktion aus Schritt 11 gedrückt → <strong>Duplizieren</strong> und zieh die Kopie hierher. Dann nur den Wert tauschen.</li>
+      <li>Zwischen das zweite <strong>Sonst</strong> und sein <strong>Ende Wenn</strong>: <span class="action">„Wiederholen mit jedem“</span>. Eingabe: <strong>Kurzbefehleingabe</strong>.</li>
+      <li>In die Wiederholung (vor <strong>Ende Wiederholung</strong>): <span class="action">„Inhalte von URL abrufen“</span>:
+        <ul>
+          <li><strong>URL:</strong> Variable <strong>PC</strong>, dahinter <code>/api/upload</code></li>
+          <li><strong>Methode:</strong> <code>POST</code></li>
+          <li><strong>Header:</strong> Schlüssel <code>Authorization</code>, Wert <code>Bearer </code> + Variable <strong>TOKEN</strong></li>
+          <li><strong>Anfragetext:</strong> <strong>Formular</strong> → „Neues Feld hinzufügen“ → <strong>Datei</strong> → Schlüssel <code>file</code>, Wert: Variable <strong>Wiederholungsobjekt</strong>.</li>
+        </ul>
+      </li>
+    </ol>
+
+    <h3>6. Rückmeldung</h3>
+    <ol start="17">
+      <li>Ganz unten, nach dem letzten <strong>Ende Wenn</strong>: <span class="action">„Mitteilung anzeigen“</span> mit dem Text <code>An PC gesendet</code>.</li>
+    </ol>
+
+    <h2 id="uebersicht">So sieht er fertig aus</h2>
+    <pre><code>Empfange Bilder, Dateien, Medien, Safari-Webseiten, Text, URLs von Share-Sheet
+  Falls keine Eingabe: Zwischenablage abrufen
+Text  http://192.168.178.23:47474
+Variable festlegen  PC = Text
+Text  &lt;dein Token&gt;
+Variable festlegen  TOKEN = Text
+Typ abrufen  von Kurzbefehleingabe
+Wenn  Typ  enthält  Text
+    Inhalte von URL abrufen   POST  PC/api/text    JSON  text = Kurzbefehleingabe
+Sonst
+    URLs aus Eingabe abrufen  von Kurzbefehleingabe
+    Wenn  URLs  hat beliebigen Wert
+        Inhalte von URL abrufen   POST  PC/api/text    JSON  text = URLs
+    Sonst
+        Wiederholen mit jedem  Kurzbefehleingabe
+            Inhalte von URL abrufen   POST  PC/api/upload   Formular  file = Wiederholungsobjekt
+        Ende Wiederholung
+    Ende Wenn
+Ende Wenn
+Mitteilung anzeigen  An PC gesendet</code></pre>
+    <p>Jede „Inhalte von URL abrufen“-Aktion hat den Header <code>Authorization: Bearer &lt;TOKEN&gt;</code>.</p>
+
+    <h2 id="benutzen">Benutzen</h2>
+    <ul>
+      <li><strong>Aus einer App:</strong> Teilen → <strong>An PC senden</strong>. Steht er nicht in der Liste: ganz nach unten → <strong>Aktionen bearbeiten</strong> → hinzufügen.</li>
+      <li><strong>Aus Fotos:</strong> Fotos auswählen → Teilen → <strong>An PC senden</strong>. Jedes Foto geht einzeln raus und landet in <code>Downloads\iSynq</code>.</li>
+      <li><strong>Ohne Teilen</strong> (z. B. aus der Kurzbefehle-App): sendet die Zwischenablage.</li>
+    </ul>
+    <p>Beim ersten Senden fragt iOS, ob der Kurzbefehl Daten an deine PC-Adresse senden darf. Wähle <strong>Immer erlauben</strong>. Bei Fotos kommt eine ähnliche Frage für den Zugriff auf die Dateien.</p>
+
+    <h2 id="zwischenablage">Mini-Kurzbefehl „Zwischenablage an PC“</h2>
+    <p>Ein Tipp, und was du auf dem iPhone kopiert hast, liegt am PC in der Zwischenablage. Gut für den Home-Bildschirm oder „Auf Rückseite tippen“.</p>
+    <ol>
+      <li>Neuer Kurzbefehl, Name <strong>Zwischenablage an PC</strong>.</li>
+      <li><span class="action">„Zwischenablage abrufen“</span></li>
+      <li><span class="action">„Inhalte von URL abrufen“</span>:
+        <ul>
+          <li><strong>URL:</strong> deine URL aus der Web-App, dahinter <code>/api/text</code> (z. B. <code>http://192.168.178.23:47474/api/text</code>)</li>
+          <li><strong>Methode:</strong> <code>POST</code></li>
+          <li><strong>Header:</strong> <code>Authorization</code> = <code>Bearer &lt;dein Token&gt;</code></li>
+          <li><strong>Anfragetext:</strong> <strong>JSON</strong> → Feld <strong>Text</strong>, Schlüssel <code>text</code>, Wert: Variable <strong>Zwischenablage</strong></li>
+        </ul>
+      </li>
+      <li><span class="action">„Mitteilung anzeigen“</span>: <code>An PC gesendet</code></li>
+    </ol>
+    <p>Der Mini-Kurzbefehl schickt nur Text. Für Fotos nimm „An PC senden“.</p>
+    <p><strong>Auf den Home-Bildschirm:</strong> Im Kurzbefehl auf <strong>ⓘ</strong> → <strong>Zum Home-Bildschirm</strong>.</p>
+    <p><strong>Auf die Rückseite tippen:</strong> Einstellungen → <strong>Bedienungshilfen</strong> → <strong>Tippen</strong> → <strong>Auf Rückseite tippen</strong> → <strong>Doppeltippen</strong> → <strong>Zwischenablage an PC</strong>.</p>
+
+    <h2 id="einfach">Einfachere Variante, falls die Verzweigung nicht klappt</h2>
+    <p>Wenn der falsche Zweig läuft (z. B. ein Foto kommt als Text an), kannst du statt eines großen Kurzbefehls zwei kleine bauen. Das Teilen-Menü zeigt dann je nach Inhalt nur den passenden an:</p>
+    <ul>
+      <li><strong>„Text an PC“</strong>: empfängt nur <em>Text, URLs, Safari-Webseiten</em>, falls keine Eingabe: <em>Zwischenablage abrufen</em>. Darin: PC und TOKEN (Schritt 5–8), dann Schritt 11. „URLs aus Eingabe abrufen“ brauchst du nur, wenn du Safari-Webseiten teilst.</li>
+      <li><strong>„Dateien an PC“</strong>: empfängt nur <em>Bilder, Medien, Dateien</em>. Darin: Schritt 5–8, dann Schritt 15–16 und die Mitteilung.</li>
+    </ul>
+
+    <h2 id="fehler">Fehlerbehebung</h2>
+    <p>„Inhalte von URL abrufen“ meldet einen Fehler vom PC nicht von selbst. Zum Prüfen fügst du direkt danach vorübergehend <span class="action">„Ergebnis anzeigen“</span> ein. Dann siehst du die Antwort des PCs.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">Was du siehst</th><th scope="col">Ursache</th><th scope="col">Lösung</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>{"error":"unauthorized"}</code> oder Status 401</td>
+            <td>Token falsch oder das Gerät wurde im Windows-Fenster entfernt</td>
+            <td>In der Web-App <strong>Kurzbefehl einrichten</strong> öffnen, neuen Token kopieren und in der Text-Aktion (Schritt 7) ersetzen.</td>
+          </tr>
+          <tr>
+            <td>„Verbindung zum Server konnte nicht hergestellt werden“ oder Zeitüberschreitung</td>
+            <td>PC aus, iSynq läuft nicht, anderes WLAN, Firewall oder WLAN-Profil <em>Öffentlich</em></td>
+            <td>iSynq am PC starten. Gleiches WLAN prüfen. WLAN-Profil auf <em>Privat</em> stellen, Firewall prüfen (<a href="einrichtung.html#wlan">Einrichtung</a>).</td>
+          </tr>
+          <tr>
+            <td>Ging bisher, jetzt nicht mehr</td>
+            <td>Der PC hat eine neue IP bekommen</td>
+            <td>Aktuelle Adresse im Windows-Fenster ablesen und in der Text-Aktion (Schritt 5) anpassen. Tipp: Im Router dem PC eine feste IP geben.</td>
+          </tr>
+          <tr>
+            <td>iOS fragt bei jedem Senden nach Erlaubnis</td>
+            <td>Du hast „Einmal erlauben“ gewählt</td>
+            <td>Beim nächsten Mal <strong>Immer erlauben</strong>. Oder: Kurzbefehl → ⓘ → <strong>Datenschutz</strong> und dort zurücksetzen.</td>
+          </tr>
+          <tr>
+            <td><code>{"error":"empty"}</code></td>
+            <td>Es kam leerer Text an (z. B. leere Zwischenablage)</td>
+            <td>Etwas kopieren bzw. teilen und erneut senden.</td>
+          </tr>
+          <tr>
+            <td>Status 429</td>
+            <td>Zu viele Fehlversuche, der PC sperrt kurz</td>
+            <td>1 Minute warten, dann Token prüfen.</td>
+          </tr>
+          <tr>
+            <td>Ein PDF kommt als Link statt als Datei an</td>
+            <td>„URLs aus Eingabe abrufen“ findet Links im PDF</td>
+            <td>PDF über die Web-App senden oder die einfachere Variante nutzen.</td>
+          </tr>
+          <tr>
+            <td>Der falsche Zweig läuft</td>
+            <td>Der Typname heißt auf deinem iPhone anders</td>
+            <td>Nach „Typ abrufen“ kurz „Ergebnis anzeigen“ einfügen, Typ ablesen und die Bedingung in Schritt 10 anpassen.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>iSynq ist nicht mit Apple verbunden. iPhone ist eine Marke von Apple Inc.</p>
+      <p><a href="https://github.com/xeminz/iSynq">GitHub</a> · <a href="https://github.com/xeminz/iSynq/blob/main/LICENSE">MIT-Lizenz</a></p>
+    </div>
+  </footer>
+</body>
+</html>

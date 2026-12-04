@@ -1,12 +1,407 @@
-import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import {
+  api,
+  EVENT_DEVICES_CHANGED,
+  EVENT_HISTORY_CHANGED,
+  type Device,
+  type HistoryItem,
+  type Pairing,
+  type Status,
+} from "./api";
+import {
+  button,
+  byId,
+  errorText,
+  formatCountdown,
+  formatSize,
+  formatTime,
+  formatWhen,
+  groupCode,
+  h,
+  icon,
+  toDate,
+} from "./dom";
 
-window.addEventListener("DOMContentLoaded", async () => {
-  const statusEl = document.querySelector<HTMLElement>("#status");
-  if (!statusEl) return;
+// ---- Elements ------------------------------------------------------------
+
+const el = {
+  logo: byId<HTMLImageElement>("logo"),
+  pill: byId("status-pill"),
+  url: byId("status-url"),
+  qr: byId<HTMLImageElement>("qr"),
+  code: byId("pair-code"),
+  expiry: byId("pair-expiry"),
+  renew: byId<HTMLButtonElement>("btn-renew"),
+  ipWrap: byId("ip-wrap"),
+  ipSelect: byId<HTMLSelectElement>("ip-select"),
+  publicWarning: byId("public-warning"),
+  warnIcon: byId("warn-icon"),
+  historyList: byId<HTMLUListElement>("history-list"),
+  historyEmpty: byId("history-empty"),
+  clearHistory: byId<HTMLButtonElement>("btn-clear-history"),
+  openLinks: byId<HTMLInputElement>("toggle-open-links"),
+  deviceList: byId<HTMLUListElement>("device-list"),
+  deviceEmpty: byId("device-empty"),
+  removeAll: byId<HTMLButtonElement>("btn-remove-all"),
+  openFolder: byId<HTMLButtonElement>("btn-open-folder"),
+  dialog: byId<HTMLDialogElement>("confirm"),
+  dialogText: byId("confirm-text"),
+  dialogOk: byId<HTMLButtonElement>("confirm-ok"),
+  dialogCancel: byId<HTMLButtonElement>("confirm-cancel"),
+  toast: byId("toast"),
+};
+
+// ---- State ---------------------------------------------------------------
+
+let pairing: Pairing | null = null;
+let pairingExpiresMs = 0;
+let pairingBusy = false;
+let nextAutoRenew = 0; // backoff for auto refresh after expiry
+
+// ---- Toast + confirm -------------------------------------------------------
+
+let toastTimer: number | undefined;
+function toast(msg: string, isError = false): void {
+  el.toast.textContent = msg;
+  el.toast.classList.toggle("toast-error", isError);
+  el.toast.hidden = false;
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    el.toast.hidden = true;
+  }, isError ? 5000 : 2200);
+}
+
+function fail(e: unknown): void {
+  toast(errorText(e), true);
+}
+
+function confirmDialog(text: string, okLabel: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    el.dialogText.textContent = text;
+    el.dialogOk.textContent = okLabel;
+    const done = (v: boolean) => {
+      el.dialogOk.removeEventListener("click", onOk);
+      el.dialogCancel.removeEventListener("click", onCancel);
+      el.dialog.removeEventListener("close", onClose);
+      if (el.dialog.open) el.dialog.close();
+      resolve(v);
+    };
+    const onOk = () => done(true);
+    const onCancel = () => done(false);
+    const onClose = () => done(false); // Esc
+    el.dialogOk.addEventListener("click", onOk);
+    el.dialogCancel.addEventListener("click", onCancel);
+    el.dialog.addEventListener("close", onClose);
+    el.dialog.showModal();
+    el.dialogCancel.focus();
+  });
+}
+
+// ---- Status ---------------------------------------------------------------
+
+async function loadStatus(): Promise<void> {
   try {
-    const port = await invoke<number>("server_port");
-    statusEl.textContent = `Server-Port: ${port}`;
+    renderStatus(await api.getStatus());
   } catch (e) {
-    statusEl.textContent = `Fehler: ${String(e)}`;
+    el.pill.className = "pill pill-error";
+    el.pill.textContent = "Keine Verbindung zur App";
+    el.url.textContent = errorText(e);
   }
-});
+}
+
+function renderStatus(s: Status): void {
+  if (s.serverRunning) {
+    el.pill.className = "pill pill-ok";
+    el.pill.textContent = "Bereit";
+    el.pill.removeAttribute("title");
+  } else if (s.serverError) {
+    el.pill.className = "pill pill-error";
+    el.pill.textContent = `Server-Fehler: ${s.serverError}`;
+    el.pill.title = s.serverError;
+  } else {
+    el.pill.className = "pill pill-wait";
+    el.pill.textContent = "Startet …";
+  }
+  el.url.textContent = s.url;
+
+  // Address dropdown only when there is a choice.
+  if (s.addresses.length > 1) {
+    const sel = el.ipSelect;
+    const focused = document.activeElement === sel;
+    if (!focused) {
+      sel.replaceChildren(
+        ...s.addresses.map((a) => {
+          const o = h("option", { text: a.adapter ? `${a.ip} (${a.adapter})` : a.ip });
+          o.value = a.ip;
+          return o;
+        }),
+      );
+      if (s.selectedIp) sel.value = s.selectedIp;
+    }
+    el.ipWrap.hidden = false;
+  } else {
+    el.ipWrap.hidden = true;
+  }
+
+  el.publicWarning.hidden = s.networkPublic !== true;
+
+  if (document.activeElement !== el.openLinks) {
+    el.openLinks.checked = s.settings.openLinks;
+  }
+
+  renderDevices(s.devices);
+}
+
+function renderDevices(devices: Device[]): void {
+  el.deviceEmpty.hidden = devices.length > 0;
+  el.removeAll.hidden = devices.length === 0;
+  el.deviceList.replaceChildren(
+    ...devices.map((d) => {
+      const kindLabel = d.kind === "shortcut" ? "Kurzbefehl" : "Web-App";
+      const seen = formatWhen(d.lastSeen);
+      const meta = seen ? `${kindLabel} · zuletzt ${seen}` : kindLabel;
+      return h(
+        "li",
+        { class: "item" },
+        h("span", { class: "item-icon" }, icon(d.kind === "shortcut" ? "shortcut" : "web")),
+        h("div", { class: "item-body" }, h("div", { class: "item-title", text: d.name }), h("div", { class: "muted small", text: meta })),
+        h(
+          "div",
+          { class: "item-actions" },
+          button("Entfernen", "btn btn-small btn-danger-subtle", async (b) => {
+            b.disabled = true;
+            try {
+              await api.removeDevice(d.id);
+              toast(`${d.name} entfernt`);
+              await loadStatus();
+            } catch (e) {
+              fail(e);
+              b.disabled = false;
+            }
+          }),
+        ),
+      );
+    }),
+  );
+}
+
+// ---- Pairing -------------------------------------------------------------
+
+async function loadPairing(renew: boolean): Promise<void> {
+  if (pairingBusy) return;
+  pairingBusy = true;
+  el.renew.disabled = true;
+  try {
+    renderPairing(await api.getPairing(renew));
+  } catch (e) {
+    fail(e);
+  } finally {
+    pairingBusy = false;
+    el.renew.disabled = false;
+  }
+}
+
+function renderPairing(p: Pairing): void {
+  const changed = !pairing || pairing.qrSvg !== p.qrSvg;
+  pairing = p;
+  pairingExpiresMs = toDate(p.expiresAt)?.getTime() ?? 0;
+  if (changed) {
+    // Never via innerHTML: the SVG goes into an <img> as data URL.
+    el.qr.src = "data:image/svg+xml;utf8," + encodeURIComponent(p.qrSvg);
+  }
+  el.code.textContent = groupCode(p.code);
+  tick();
+}
+
+function tick(): void {
+  if (!pairing || !pairingExpiresMs) {
+    el.expiry.textContent = "";
+    return;
+  }
+  const left = pairingExpiresMs - Date.now();
+  if (left > 0) {
+    el.expiry.textContent = `gültig bis ${formatTime(new Date(pairingExpiresMs))} (noch ${formatCountdown(left)})`;
+    el.qr.classList.remove("expired");
+    return;
+  }
+  el.expiry.textContent = "abgelaufen – neuer Code kommt …";
+  el.qr.classList.add("expired");
+  // get_pairing {renew:false} returns the current or a fresh code.
+  if (!pairingBusy && Date.now() >= nextAutoRenew) {
+    nextAutoRenew = Date.now() + 5000;
+    void loadPairing(false);
+  }
+}
+
+// ---- History ---------------------------------------------------------------
+
+async function loadHistory(): Promise<void> {
+  try {
+    renderHistory(await api.getHistory());
+  } catch (e) {
+    fail(e);
+  }
+}
+
+function linkParts(raw: string): { host: string; rest: string } {
+  try {
+    const u = new URL(raw);
+    // URL.hostname shows punycode (xn--) for IDN, which is what we want.
+    return { host: u.hostname, rest: raw };
+  } catch {
+    return { host: "", rest: raw };
+  }
+}
+
+function renderHistory(items: HistoryItem[]): void {
+  el.historyEmpty.hidden = items.length > 0;
+  el.clearHistory.hidden = items.length === 0;
+  el.historyList.replaceChildren(...items.map(historyRow));
+}
+
+function historyRow(item: HistoryItem): HTMLLIElement {
+  const body = h("div", { class: "item-body" });
+  const meta: string[] = [formatWhen(item.createdAt)];
+  if (item.deviceName) meta.push(item.deviceName);
+
+  let action: HTMLButtonElement;
+  if (item.kind === "file") {
+    body.append(h("div", { class: "item-title ellipsis", text: item.fileName ?? "Datei" }));
+    const size = formatSize(item.size);
+    if (size) meta.push(size);
+    action = button("Im Ordner zeigen", "btn btn-small", async () => {
+      try {
+        await api.revealHistoryFile(item.id);
+      } catch (e) {
+        fail(e);
+      }
+    });
+  } else {
+    if (item.kind === "link") {
+      const { host, rest } = linkParts(item.url ?? item.text ?? "");
+      if (host) body.append(h("div", { class: "item-title ellipsis", text: host }));
+      body.append(h("div", { class: "preview ellipsis small", text: rest }));
+    } else {
+      body.append(h("div", { class: "preview clamp", text: item.text ?? "" }));
+    }
+    action = button("Kopieren", "btn btn-small", async (b) => {
+      try {
+        await api.copyHistoryItem(item.id);
+        b.textContent = "Kopiert";
+        window.setTimeout(() => (b.textContent = "Kopieren"), 1500);
+      } catch (e) {
+        fail(e);
+      }
+    });
+  }
+  body.append(h("div", { class: "muted small", text: meta.filter(Boolean).join(" · ") }));
+
+  return h(
+    "li",
+    { class: `item item-${item.kind}` },
+    h("span", { class: "item-icon" }, icon(item.kind)),
+    body,
+    h("div", { class: "item-actions" }, action),
+  );
+}
+
+// ---- Wiring ------------------------------------------------------------------
+
+function wire(): void {
+  el.logo.addEventListener("error", () => {
+    el.logo.hidden = true;
+  });
+  el.warnIcon.append(icon("warning"));
+
+  el.renew.addEventListener("click", () => {
+    nextAutoRenew = 0;
+    void loadPairing(true);
+  });
+
+  el.ipSelect.addEventListener("change", async () => {
+    const ip = el.ipSelect.value;
+    try {
+      await api.setSelectedIp(ip);
+      el.ipSelect.blur();
+      await Promise.all([loadStatus(), loadPairing(false)]);
+    } catch (e) {
+      fail(e);
+      await loadStatus();
+    }
+  });
+
+  el.openLinks.addEventListener("change", async () => {
+    const value = el.openLinks.checked;
+    try {
+      await api.setOpenLinks(value);
+    } catch (e) {
+      el.openLinks.checked = !value;
+      fail(e);
+    }
+  });
+
+  el.clearHistory.addEventListener("click", async () => {
+    if (!(await confirmDialog("Ganzen Verlauf löschen? Empfangene Dateien bleiben im Ordner.", "Löschen"))) return;
+    try {
+      await api.clearHistory();
+      await loadHistory();
+    } catch (e) {
+      fail(e);
+    }
+  });
+
+  el.removeAll.addEventListener("click", async () => {
+    if (!(await confirmDialog("Alle Geräte entfernen? Danach musst du jedes Gerät neu koppeln.", "Alle entfernen"))) return;
+    try {
+      await api.removeAllDevices();
+      toast("Alle Geräte entfernt");
+      await loadStatus();
+    } catch (e) {
+      fail(e);
+    }
+  });
+
+  el.openFolder.addEventListener("click", async () => {
+    try {
+      await api.openTargetFolder();
+    } catch (e) {
+      fail(e);
+    }
+  });
+
+  // Refresh when the window comes back (tray click shows + focuses it).
+  const refresh = () => {
+    void loadStatus();
+    void loadPairing(false);
+  };
+  window.addEventListener("focus", refresh);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refresh();
+  });
+
+  window.setInterval(tick, 1000);
+}
+
+async function start(): Promise<void> {
+  wire();
+  await Promise.all([loadStatus(), loadPairing(false), loadHistory()]);
+  try {
+    await listen(EVENT_HISTORY_CHANGED, () => void loadHistory());
+    await listen(EVENT_DEVICES_CHANGED, () => void loadStatus());
+  } catch (e) {
+    fail(e);
+  }
+}
+
+async function boot(): Promise<void> {
+  // Dev only: fake backend so the page renders in a normal browser.
+  // import.meta.env.DEV is false in `vite build`, so this branch and the
+  // mock chunk are dropped from the production bundle.
+  if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
+    const { installMock } = await import("./mock");
+    installMock();
+  }
+  await start();
+}
+
+void boot();

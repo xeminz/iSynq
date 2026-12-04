@@ -1,85 +1,88 @@
+mod actions;
+mod auth;
+mod commands;
+mod devices;
 mod files;
+mod history;
 mod links;
+mod netinfo;
+mod pairing;
 mod server;
+mod settings;
+mod state;
+mod tray;
 
-use tauri::{
-    AppHandle, Manager, WindowEvent,
-    menu::{Menu, MenuItem},
-    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-};
+use std::sync::Arc;
 
-/// Shows, unminimizes and focuses the main window.
-fn show_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-    }
-}
+use tauri::{Manager, RunEvent, WindowEvent};
 
-/// Basic info for the desktop UI.
-#[tauri::command]
-fn server_port() -> u16 {
-    server::PORT
-}
+use crate::state::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let _ = tracing_subscriber::fmt().with_target(false).try_init();
 
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         // single-instance must be registered first
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            show_main_window(app);
+            tray::show_main_window(app);
         }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
-        .invoke_handler(tauri::generate_handler![server_port])
+        .invoke_handler(tauri::generate_handler![
+            commands::get_status,
+            commands::get_pairing,
+            commands::set_selected_ip,
+            commands::get_history,
+            commands::clear_history,
+            commands::copy_history_item,
+            commands::open_target_folder,
+            commands::reveal_history_file,
+            commands::set_open_links,
+            commands::remove_device,
+            commands::remove_all_devices,
+        ])
         .setup(|app| {
-            // Tray icon + menu
-            let open = MenuItem::with_id(app, "open", "Öffnen", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let state = Arc::new(AppState::new(app.handle().clone())?);
+            app.manage(state.clone());
 
-            let mut tray = TrayIconBuilder::with_id("main-tray")
-                .tooltip("iSynq")
-                .menu(&menu)
-                .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| match event.id().as_ref() {
-                    "open" => show_main_window(app),
-                    "quit" => app.exit(0),
-                    _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } = event
-                    {
-                        show_main_window(tray.app_handle());
-                    }
-                });
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
-            }
-            tray.build(app)?;
+            tray::setup(app)?;
 
-            // LAN server for the iPhone PWA
-            tauri::async_runtime::spawn(server::run());
+            // Warm the network-profile cache so the first get_status is fast.
+            let warm = state.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                warm.refresh_network_public();
+            });
 
+            // LAN server for the iPhone
+            tauri::async_runtime::spawn(server::run(state));
             Ok(())
         })
         .on_window_event(|window, event| {
             // Closing the window only hides it; the app lives in the tray.
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && window.label() == "main"
+            {
+                api.prevent_close();
+                let _ = window.hide();
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running iSynq");
+        .build(tauri::generate_context!());
+
+    let app = match app {
+        Ok(a) => a,
+        Err(e) => {
+            tracing::error!("iSynq could not start: {e}");
+            std::process::exit(1);
+        }
+    };
+
+    app.run(|_app, event| {
+        // Keep running in the tray when the last window is gone; only "Beenden"
+        // (app.exit with an explicit code) ends the process.
+        if let RunEvent::ExitRequested { code: None, api, .. } = event {
+            api.prevent_exit();
+        }
+    });
 }

@@ -2,16 +2,97 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="/src/styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Brücke</title>
-    <script type="module" src="/src/main.ts" defer></script>
+    <meta name="color-scheme" content="light dark" />
+    <title>iSynq</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
   </head>
 
   <body>
-    <main class="container">
-      <h1>Brücke</h1>
-      <p id="status"></p>
+    <header class="top">
+      <img id="logo" class="logo" src="/logo.svg" alt="" width="32" height="32" />
+      <div class="top-text">
+        <div class="top-row">
+          <h1>iSynq</h1>
+          <span id="status-pill" class="pill pill-wait" role="status">Startet …</span>
+        </div>
+        <div id="status-url" class="muted mono small"></div>
+      </div>
+    </header>
+
+    <main>
+      <section id="public-warning" class="card warn" hidden>
+        <div class="warn-head">
+          <span id="warn-icon" class="warn-icon"></span>
+          <h2>Öffentliches Netzwerk</h2>
+        </div>
+        <p class="small">
+          Dein WLAN ist als <em>Öffentlich</em> eingestuft, deshalb blockiert Windows die Verbindung vom
+          iPhone. Ist das dein eigenes Heimnetz? Dann: Einstellungen → Netzwerk und Internet → WLAN →
+          [Netzwerkname] → Netzwerkprofiltyp → <em>Privat</em>. In fremden WLANs iSynq nicht verwenden.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="pair-title">
+        <h2 id="pair-title">iPhone koppeln</h2>
+        <p class="muted small">Scanne den Code mit der iPhone-Kamera.</p>
+        <div class="qr-wrap">
+          <img id="qr" class="qr" alt="QR-Code zum Koppeln" width="220" height="220" />
+        </div>
+        <div id="pair-code" class="code mono" aria-label="Kopplungscode">–</div>
+        <div id="pair-expiry" class="muted small center"></div>
+        <div class="row center">
+          <button id="btn-renew" type="button" class="btn">Neuer Code</button>
+        </div>
+        <label id="ip-wrap" class="field" hidden>
+          <span class="small muted">Adresse</span>
+          <select id="ip-select"></select>
+        </label>
+        <p class="note small">Nur im eigenen WLAN verwenden.</p>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <div class="card-head">
+          <h2 id="history-title">Verlauf</h2>
+          <button id="btn-clear-history" type="button" class="btn btn-subtle btn-small">Verlauf löschen</button>
+        </div>
+        <ul id="history-list" class="list"></ul>
+        <p id="history-empty" class="muted small empty" hidden>Noch nichts empfangen.</p>
+      </section>
+
+      <section class="card" aria-labelledby="settings-title">
+        <h2 id="settings-title">Einstellungen</h2>
+        <label class="switch-row">
+          <span>
+            Links automatisch im Browser öffnen
+            <span class="muted small block">Links auf diesen PC werden nie automatisch geöffnet.</span>
+          </span>
+          <input id="toggle-open-links" type="checkbox" class="switch" role="switch" />
+        </label>
+
+        <h3>Geräte</h3>
+        <ul id="device-list" class="list"></ul>
+        <p id="device-empty" class="muted small empty" hidden>Noch kein Gerät gekoppelt.</p>
+        <div class="row">
+          <button id="btn-remove-all" type="button" class="btn btn-danger-subtle btn-small">Alle Geräte entfernen</button>
+        </div>
+
+        <h3>Empfangene Dateien</h3>
+        <div class="row">
+          <button id="btn-open-folder" type="button" class="btn">Ordner iSynq öffnen</button>
+        </div>
+      </section>
     </main>
+
+    <dialog id="confirm" class="dialog">
+      <p id="confirm-text"></p>
+      <div class="row end">
+        <button id="confirm-cancel" type="button" class="btn">Abbrechen</button>
+        <button id="confirm-ok" type="button" class="btn btn-danger">OK</button>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </body>
 </html>
