@@ -55,6 +55,15 @@ pub fn run() {
                 warm.refresh_network_public();
             });
 
+            // Half uploads left behind by a crash or power loss (only older ones,
+            // so a just-started upload is never touched).
+            tauri::async_runtime::spawn_blocking(|| {
+                let n = files::cleanup_stale_parts(std::time::Duration::from_secs(10 * 60));
+                if n > 0 {
+                    tracing::info!("removed {n} stale .part file(s)");
+                }
+            });
+
             // LAN server for the iPhone
             tauri::async_runtime::spawn(server::run(state));
             Ok(())

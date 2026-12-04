@@ -302,8 +302,11 @@ function apiErrorFrom(status, data) {
 /**
  * JSON-Aufruf an die eigene API (gleicher Origin, Cookie geht automatisch mit).
  * auth=true: 401 führt zum Kopplungsbildschirm („Bitte neu koppeln“).
+ * owner: die aufrufende Funktion. Ein Erfolg blendet den Netzwerk-Hinweis nur aus,
+ * wenn er zu genau dieser Funktion gehört (ein Verlaufs-Abruf im Hintergrund soll
+ * den Hinweis eines fehlgeschlagenen Sendens nicht verstecken).
  */
-async function api(method, path, body, { auth = true } = {}) {
+async function api(method, path, body, { auth = true, owner = null } = {}) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctrl ? window.setTimeout(() => ctrl.abort(), API_TIMEOUT_MS) : 0;
   const init = {
@@ -341,7 +344,7 @@ async function api(method, path, body, { auth = true } = {}) {
     throw new AuthError('unauthorized');
   }
   if (!res.ok) throw apiErrorFrom(res.status, data);
-  hideNetError();
+  if (owner && state.netRetry === owner) hideNetError();
   return data && typeof data === 'object' ? data : {};
 }
 
@@ -473,7 +476,7 @@ async function loadSession() {
   showLoading();
   let data;
   try {
-    data = await api('GET', '/api/session', undefined, { auth: false });
+    data = await api('GET', '/api/session', undefined, { auth: false, owner: loadSession });
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       const remembered = storeGet(STORE_PAIRED) === '1';
@@ -499,6 +502,7 @@ async function pairWith(code, name, fromLink) {
   setPairBusy(true);
   try {
     const res = await api('POST', '/api/pair', { code, name }, { auth: false });
+    hideNetError();
     // Den Token aus der Antwort behalten wir nicht: das HttpOnly-Cookie reicht.
     storeSet(STORE_NAME, name);
     state.session = {
@@ -581,7 +585,8 @@ async function sendText() {
     setTextStatus('Schreib erst etwas rein.', 'error');
     return;
   }
-  if (utf8Length(text) > MAX_TEXT_BYTES) {
+  // Der Server begrenzt den ganzen JSON-Body auf 1 MiB, also inklusive Escapes.
+  if (utf8Length(JSON.stringify({ text })) > MAX_TEXT_BYTES) {
     setTextStatus('Der Text ist zu lang (höchstens 1 MB).', 'error');
     return;
   }
@@ -590,7 +595,7 @@ async function sendText() {
   el.sendText.textContent = 'Sende …';
   setTextStatus('', '');
   try {
-    const res = await api('POST', '/api/text', { text });
+    const res = await api('POST', '/api/text', { text }, { owner: sendText });
     const kind = res.item ? str(res.item.kind) : '';
     if (el.textInput.value === text) el.textInput.value = '';
     setTextStatus(kind === 'link' ? 'Link gesendet ✓' : 'Gesendet ✓ – liegt in der Zwischenablage am PC.', 'ok');
@@ -731,8 +736,9 @@ async function runUploads() {
       const next = state.uploads.find((u) => u.status === 'waiting');
       if (!next) break;
       const result = await uploadOne(next);
-      if (result === 'auth') break;
-      if (result === 'network') {
+      if (result === 'auth' || result === 'network') {
+        // Den Rest als „Nicht gesendet.“ markieren. So nimmt „Erneut senden“ ihn
+        // später mit (nach dem Neu-Koppeln oder wenn das Netz wieder da ist).
         for (const u of state.uploads) {
           if (u.status === 'waiting') {
             u.status = 'error';
@@ -740,7 +746,7 @@ async function runUploads() {
             renderUpload(u);
           }
         }
-        showNetError(retryUploads);
+        if (result === 'network') showNetError(retryUploads);
         break;
       }
       updateUploadOverall();
@@ -808,7 +814,7 @@ function uploadOne(u) {
         u.status = 'done';
         u.loaded = u.file.size || 0;
         renderUpload(u);
-        hideNetError();
+        if (state.netRetry === retryUploads) hideNetError();
         resolve('ok');
         return;
       }
@@ -860,7 +866,7 @@ async function refreshHistory() {
   }
   state.historyLoading = true;
   try {
-    const data = await api('GET', '/api/history');
+    const data = await api('GET', '/api/history', undefined, { owner: refreshHistory });
     renderHistory(Array.isArray(data.items) ? data.items : []);
   } catch (err) {
     if (err instanceof NetworkError) showNetError(refreshHistory);
@@ -1010,7 +1016,7 @@ async function clearHistory() {
   if (!window.confirm('Verlauf löschen? Empfangene Dateien bleiben auf dem PC.')) return;
   el.clearHistory.disabled = true;
   try {
-    await api('DELETE', '/api/history');
+    await api('DELETE', '/api/history', undefined, { owner: clearHistory });
     state.historySig = null;
     renderHistory([]);
     showToast('Verlauf gelöscht');

@@ -26,7 +26,8 @@ export interface Status {
   pcName: string;
   addresses: Address[];
   selectedIp: string | null;
-  url: string;
+  /** null if the PC has no private LAN address. */
+  url: string | null;
   networkPublic: boolean | null;
   devices: Device[];
   settings: Settings;

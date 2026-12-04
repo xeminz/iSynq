@@ -1978,6 +1978,8 @@ dependencies = [
  "chrono",
  "dirs",
  "getrandom 0.4.3",
+ "hyper",
+ "hyper-util",
  "local-ip-address",
  "mime_guess",
  "qrcode",
@@ -4507,6 +4509,7 @@ dependencies = [
  "http-body-util",
  "percent-encoding",
  "pin-project-lite",
+ "tokio",
  "tower-layer",
  "tower-service",
 ]

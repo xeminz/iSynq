@@ -112,7 +112,7 @@ async function loadStatus(): Promise<void> {
 function renderStatus(s: Status): void {
   if (s.serverRunning) {
     el.pill.className = "pill pill-ok";
-    el.pill.textContent = "Bereit";
+    el.pill.textContent = "Server läuft";
     el.pill.removeAttribute("title");
   } else if (s.serverError) {
     el.pill.className = "pill pill-error";
@@ -122,7 +122,10 @@ function renderStatus(s: Status): void {
     el.pill.className = "pill pill-wait";
     el.pill.textContent = "Startet …";
   }
-  el.url.textContent = s.url;
+  // Without a LAN address the QR code only holds the PC name, which the iPhone
+  // usually cannot resolve.
+  el.url.textContent = s.url ?? "Keine WLAN-Adresse gefunden. Bist du mit dem WLAN verbunden?";
+  el.qr.classList.toggle("no-lan", !s.url);
 
   // Address dropdown only when there is a choice.
   if (s.addresses.length > 1) {

@@ -109,18 +109,18 @@ export function formatCountdown(ms: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+/** 1000-based like iOS and the PWA, so both apps show the same size. */
 export function formatSize(bytes: number | undefined): string {
   if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) return "";
-  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1000) return `${bytes} B`;
   const units = ["KB", "MB", "GB"];
-  let v = bytes / 1024;
+  let v = bytes / 1000;
   let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
+  while (v >= 1000 && i < units.length - 1) {
+    v /= 1000;
     i++;
   }
-  const digits = v < 10 ? 1 : 0;
-  return `${v.toLocaleString("de-DE", { maximumFractionDigits: digits })} ${units[i]}`;
+  return `${v.toLocaleString("de-DE", { maximumFractionDigits: 1 })} ${units[i]}`;
 }
 
 /** "ABCD2345" -> "ABCD 2345" */

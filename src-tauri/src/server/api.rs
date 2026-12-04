@@ -220,6 +220,11 @@ fn is_image_name(name: &str) -> bool {
     .any(|ext| lower.ends_with(ext))
 }
 
+/// Added to the notification if a file could not get the Mark-of-the-Web
+/// (e.g. Downloads on FAT32/exFAT), so Windows will not warn before opening it.
+const MOTW_WARNING: &str = "
+Achtung: ohne Internet-Markierung gespeichert. Nicht unbedacht öffnen.";
+
 /// Notification text for one upload request.
 pub fn upload_notification(names: &[String]) -> String {
     match names {
@@ -257,6 +262,7 @@ pub async fn upload(
     };
 
     let mut saved: Vec<StoredItem> = Vec::new();
+    let mut without_motw = false;
     let mut failure: Option<ApiError> = None;
     let mut count = 0usize;
     loop {
@@ -288,6 +294,7 @@ pub async fn upload(
         match files::save_field(&dir, &raw_name, &mut field, MAX_FILE_BYTES).await {
             Ok(f) => {
                 tracing::debug!("upload: stored {} bytes", f.size);
+                without_motw |= !f.motw;
                 saved.push(StoredItem::file(f.file_name, f.size, f.path, &dev.name));
             }
             Err(e) => {
@@ -301,7 +308,11 @@ pub async fn upload(
     let public: Vec<HistoryItem> = saved.iter().map(|s| s.item.clone()).collect();
     if !saved.is_empty() {
         let names: Vec<String> = public.iter().filter_map(|i| i.file_name.clone()).collect();
-        actions::notify(&state.app, &upload_notification(&names));
+        let mut message = upload_notification(&names);
+        if without_motw {
+            message.push_str(MOTW_WARNING);
+        }
+        actions::notify(&state.app, &message);
         tracing::info!("upload: {} file(s) received", saved.len());
         state.push_history(saved);
     }
@@ -332,6 +343,10 @@ pub async fn clear_history(State(state): Shared) -> Response {
 
 // ------------------------------------------------------------ shortcut token
 
+fn may_create_shortcut_token(dev: &AuthDevice) -> bool {
+    dev.via_cookie && dev.kind == DeviceKind::Web
+}
+
 #[derive(Deserialize, Default)]
 struct ShortcutBody {
     name: Option<String>,
@@ -343,7 +358,9 @@ pub async fn shortcut_token(
     headers: HeaderMap,
     body: Result<Bytes, BytesRejection>,
 ) -> Response {
-    if !dev.via_cookie {
+    // Only the paired Safari/PWA device may create Shortcut tokens. A Shortcut token
+    // sent as cookie must not mint new tokens.
+    if !may_create_shortcut_token(&dev) {
         return ApiError::forbidden().into_response();
     }
     let body = match body {
@@ -395,6 +412,20 @@ mod tests {
             decode_text(Some("application/json"), b"{\"nope\":1}").err().map(|e| e.code),
             Some("bad_json")
         );
+    }
+
+    #[test]
+    fn shortcut_token_only_for_web_device_via_cookie() {
+        let dev = |kind, via_cookie| AuthDevice {
+            id: "d".into(),
+            name: "n".into(),
+            kind,
+            via_cookie,
+        };
+        assert!(may_create_shortcut_token(&dev(DeviceKind::Web, true)));
+        assert!(!may_create_shortcut_token(&dev(DeviceKind::Web, false)));
+        assert!(!may_create_shortcut_token(&dev(DeviceKind::Shortcut, true)));
+        assert!(!may_create_shortcut_token(&dev(DeviceKind::Shortcut, false)));
     }
 
     #[test]

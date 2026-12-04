@@ -1,14 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Tray window: own commands, events, show/hide/focus only.",
+  "description": "Tray window: own commands (allowed without extra permissions) plus event listen/unlisten. Nothing else.",
   "windows": ["main"],
   "permissions": [
-    "core:default",
     "core:event:allow-listen",
-    "core:event:allow-unlisten",
-    "core:window:allow-show",
-    "core:window:allow-hide",
-    "core:window:allow-set-focus"
+    "core:event:allow-unlisten"
   ]
 }

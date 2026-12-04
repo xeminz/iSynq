@@ -2,28 +2,36 @@
 //!
 //! Bound to 0.0.0.0; connections from non-private source IPs are dropped at accept
 //! time and rejected again in the middleware (defense in depth).
+//!
+//! Own accept loop (instead of `axum::serve`) so that hyper gets a timer: header read
+//! timeout 10 s, plus limits on open connections (total and per IP).
 
 mod api;
 mod assets;
 mod guard;
 mod response;
 
+use std::collections::HashMap;
 use std::io;
-use std::net::SocketAddr;
-use std::sync::Arc;
+use std::net::{IpAddr, SocketAddr};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use axum::{
     Router,
-    extract::DefaultBodyLimit,
+    extract::{ConnectInfo, DefaultBodyLimit, Request},
     middleware,
     routing::{any, get, post},
-    serve::{Listener, ListenerExt},
 };
+use hyper::body::Incoming;
+use hyper_util::rt::{TokioIo, TokioTimer};
+use hyper_util::service::TowerToHyperService;
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
+use tower::ServiceExt;
 
 use crate::netinfo;
-use crate::state::AppState;
+use crate::state::{AppState, lock};
 
 /// Fixed port the PWA and the Shortcut talk to.
 pub const PORT: u16 = 47474;
@@ -32,37 +40,87 @@ pub const PORT: u16 = 47474;
 pub const BODY_LIMIT: usize = 1024 * 1024;
 /// Body limit of `POST /api/upload` (4 GiB per request).
 pub const UPLOAD_BODY_LIMIT: u64 = 4 * 1024 * 1024 * 1024;
-/// Max. concurrently processed requests.
+/// Max. concurrently processed requests (one semaphore for the whole router).
 const MAX_CONCURRENT_REQUESTS: usize = 64;
+/// Max. open TCP connections in total (sicherheit-mvp §4).
+const MAX_CONNECTIONS: usize = 128;
+/// Max. open TCP connections per source IP, so one LAN device cannot lock out the iPhone.
+const MAX_CONNECTIONS_PER_IP: usize = 16;
+/// Request line and all headers must arrive within this time (anti-Slowloris).
+/// Also ends idle keep-alive connections.
+const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
+/// A request body that sends nothing for this long is aborted (upload idle timeout).
+const BODY_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// TCP listener that silently drops connections from non-private source addresses.
-struct LanListener(TcpListener);
+/// Open connections per source IP. A slot is released when its [`IpSlot`] drops.
+#[derive(Default)]
+struct PerIpConnections(Mutex<HashMap<IpAddr, usize>>);
 
-impl Listener for LanListener {
-    type Io = TcpStream;
-    type Addr = SocketAddr;
+struct IpSlot {
+    map: Arc<PerIpConnections>,
+    ip: IpAddr,
+}
 
-    async fn accept(&mut self) -> (Self::Io, Self::Addr) {
-        loop {
-            match self.0.accept().await {
-                Ok((stream, addr)) => {
-                    if netinfo::is_allowed_source(addr.ip()) {
-                        return (stream, addr);
-                    }
-                    tracing::warn!("server: dropped connection from non-local {}", addr.ip());
-                    drop(stream);
-                }
-                Err(e) => {
-                    // e.g. too many open files: back off instead of spinning
-                    tracing::debug!("server: accept error: {e}");
-                    tokio::time::sleep(Duration::from_millis(100)).await;
-                }
+impl PerIpConnections {
+    fn try_acquire(self: &Arc<Self>, ip: IpAddr) -> Option<IpSlot> {
+        let mut map = lock(&self.0);
+        let n = map.entry(ip).or_insert(0);
+        if *n >= MAX_CONNECTIONS_PER_IP {
+            return None;
+        }
+        *n += 1;
+        Some(IpSlot {
+            map: self.clone(),
+            ip,
+        })
+    }
+}
+
+impl Drop for IpSlot {
+    fn drop(&mut self) {
+        let mut map = lock(&self.map.0);
+        if let Some(n) = map.get_mut(&self.ip) {
+            *n = n.saturating_sub(1);
+            if *n == 0 {
+                map.remove(&self.ip);
             }
         }
     }
+}
 
-    fn local_addr(&self) -> io::Result<Self::Addr> {
-        self.0.local_addr()
+/// Waits for the next connection from a private source address that fits into the
+/// connection limits. Everything else is closed right away.
+async fn accept_lan(
+    listener: &TcpListener,
+    total: &Arc<Semaphore>,
+    per_ip: &Arc<PerIpConnections>,
+) -> (TcpStream, SocketAddr, OwnedSemaphorePermit, IpSlot) {
+    loop {
+        match listener.accept().await {
+            Ok((stream, addr)) => {
+                if !netinfo::is_allowed_source(addr.ip()) {
+                    tracing::warn!("server: dropped connection from non-local {}", addr.ip());
+                    drop(stream);
+                    continue;
+                }
+                let Ok(permit) = total.clone().try_acquire_owned() else {
+                    tracing::debug!("server: connection limit reached, dropped {}", addr.ip());
+                    drop(stream);
+                    continue;
+                };
+                let Some(slot) = per_ip.try_acquire(addr.ip()) else {
+                    tracing::debug!("server: per-IP connection limit reached for {}", addr.ip());
+                    drop(stream);
+                    continue;
+                };
+                return (stream, addr, permit, slot);
+            }
+            Err(e) => {
+                // e.g. too many open files: back off instead of spinning
+                tracing::debug!("server: accept error: {e}");
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        }
     }
 }
 
@@ -100,7 +158,15 @@ pub fn router(state: Arc<AppState>) -> Router {
             guard::request_guard,
         ))
         .layer(middleware::from_fn(guard::security_headers))
-        .layer(tower::limit::ConcurrencyLimitLayer::new(MAX_CONCURRENT_REQUESTS))
+        // One shared semaphore for all routes. (ConcurrencyLimitLayer would create
+        // a separate one per route, because Router::layer applies it per endpoint.)
+        .layer(tower::limit::GlobalConcurrencyLimitLayer::new(
+            MAX_CONCURRENT_REQUESTS,
+        ))
+        // Idle timeout per body frame: stalled bodies cannot hold a permit forever.
+        .layer(tower_http::timeout::RequestBodyTimeoutLayer::new(
+            BODY_IDLE_TIMEOUT,
+        ))
         .with_state(state)
 }
 
@@ -124,12 +190,51 @@ pub async fn run(state: Arc<AppState>) {
     tracing::info!("server: listening on port {PORT}");
     state.set_server_status(true, None);
 
-    let listener = LanListener(listener).tap_io(|tcp| {
-        let _ = tcp.set_nodelay(true);
-    });
-    let app = router(state.clone()).into_make_service_with_connect_info::<SocketAddr>();
-    if let Err(e) = axum::serve(listener, app).await {
-        tracing::error!("server: stopped: {e}");
-        state.set_server_status(false, Some("Server wurde beendet.".to_string()));
+    let app = router(state);
+    let total = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let per_ip = Arc::new(PerIpConnections::default());
+    let mut http = hyper::server::conn::http1::Builder::new();
+    http.timer(TokioTimer::new())
+        .header_read_timeout(HEADER_READ_TIMEOUT);
+
+    loop {
+        let (stream, remote, permit, slot) = accept_lan(&listener, &total, &per_ip).await;
+        let _ = stream.set_nodelay(true);
+        let service = app
+            .clone()
+            .map_request(move |mut req: Request<Incoming>| {
+                req.extensions_mut().insert(ConnectInfo(remote));
+                req
+            });
+        let conn = http.serve_connection(TokioIo::new(stream), TowerToHyperService::new(service));
+        tokio::spawn(async move {
+            if let Err(e) = conn.await {
+                tracing::debug!("server: connection closed: {e}");
+            }
+            // Free the connection slots only once the connection is gone.
+            drop(permit);
+            drop(slot);
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn per_ip_connection_limit() {
+        let map = Arc::new(PerIpConnections::default());
+        let ip: IpAddr = "192.168.1.20".parse().expect("ip");
+        let other: IpAddr = "192.168.1.21".parse().expect("ip");
+        let mut slots: Vec<IpSlot> = (0..MAX_CONNECTIONS_PER_IP)
+            .map(|_| map.try_acquire(ip).expect("slot"))
+            .collect();
+        assert!(map.try_acquire(ip).is_none());
+        assert!(map.try_acquire(other).is_some());
+        slots.pop();
+        assert!(map.try_acquire(ip).is_some());
+        drop(slots);
+        assert!(!lock(&map.0).contains_key(&ip));
     }
 }

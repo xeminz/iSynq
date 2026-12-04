@@ -20,6 +20,9 @@ pub struct SavedFile {
     pub file_name: String,
     /// Bytes written.
     pub size: u64,
+    /// False if the Mark-of-the-Web could not be written (e.g. FAT32/exFAT).
+    /// The caller must tell the user (sicherheit-mvp.md section 5).
+    pub motw: bool,
 }
 
 /// Why storing an upload failed. `Display` texts are safe to show to users
@@ -351,12 +354,16 @@ async fn save_field_with(
 
     // MotW on the .part file: NTFS keeps alternate streams on rename, so the file
     // never shows up in the target folder without the mark.
-    if let Err(e) = write_mark_of_the_web(&part_path) {
-        tracing::warn!(
-            "Mark-of-the-Web konnte nicht gesetzt werden (Dateisystem ohne NTFS-Streams?): {:?}",
-            e.kind()
-        );
-    }
+    let motw = match write_mark_of_the_web(&part_path) {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!(
+                "Mark-of-the-Web konnte nicht gesetzt werden (Dateisystem ohne NTFS-Streams?): {:?}",
+                e.kind()
+            );
+            false
+        }
+    };
 
     let file_name = move_unique(&part_path, &canon_dir, &name)?;
     guard.armed = false;
@@ -378,7 +385,51 @@ async fn save_field_with(
         path,
         file_name,
         size,
+        motw,
     })
+}
+
+/// Removes `.part` files left in `<target>.incoming` by a crash, a forced kill or a
+/// power loss. Only files older than `min_age` are touched. Does nothing if the
+/// folders do not exist or are no plain directories. Returns the number removed.
+pub fn cleanup_stale_parts(min_age: Duration) -> usize {
+    let Some(downloads) = dirs::download_dir() else {
+        return 0;
+    };
+    cleanup_stale_parts_in(&downloads.join(APP_FOLDER), min_age)
+}
+
+fn cleanup_stale_parts_in(dir: &Path, min_age: Duration) -> usize {
+    let incoming = dir.join(INCOMING);
+    if check_plain_dir(dir).is_err() || check_plain_dir(&incoming).is_err() {
+        return 0;
+    }
+    let Ok(entries) = std::fs::read_dir(&incoming) else {
+        return 0;
+    };
+    let now = std::time::SystemTime::now();
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let is_part = path
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("part"));
+        let Ok(meta) = std::fs::symlink_metadata(&path) else {
+            continue;
+        };
+        if !is_part || !meta.is_file() || is_reparse_point(&meta) {
+            continue;
+        }
+        let old_enough = meta
+            .modified()
+            .ok()
+            .and_then(|m| now.duration_since(m).ok())
+            .is_some_and(|age| age >= min_age);
+        if old_enough && std::fs::remove_file(&path).is_ok() {
+            removed += 1;
+        }
+    }
+    removed
 }
 
 /// Deletes the .part file on drop unless disarmed.
@@ -879,6 +930,7 @@ mod tests {
         assert_eq!(saved.path, tmp.0.join("IMG_0001.HEIC"));
         assert_eq!(std::fs::read(&saved.path).unwrap(), b"hello iphone");
         assert!(incoming_is_empty(&tmp.0));
+        assert!(saved.motw);
         #[cfg(windows)]
         {
             let mut ads = saved.path.as_os_str().to_os_string();
@@ -889,6 +941,26 @@ mod tests {
                 "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=about:internet\r\n"
             );
         }
+    }
+
+    #[test]
+    fn cleanup_removes_only_old_part_files() {
+        let tmp = TempDir::new();
+        let incoming = tmp.0.join(INCOMING);
+        std::fs::create_dir_all(&incoming).unwrap();
+        std::fs::write(incoming.join("abc.part"), b"half").unwrap();
+        std::fs::write(incoming.join("keep.txt"), b"x").unwrap();
+        std::fs::write(tmp.0.join("done.part"), b"x").unwrap();
+        // too young: nothing removed
+        assert_eq!(cleanup_stale_parts_in(&tmp.0, Duration::from_secs(3600)), 0);
+        assert!(incoming.join("abc.part").exists());
+        // old enough
+        assert_eq!(cleanup_stale_parts_in(&tmp.0, Duration::ZERO), 1);
+        assert!(!incoming.join("abc.part").exists());
+        assert!(incoming.join("keep.txt").exists());
+        assert!(tmp.0.join("done.part").exists());
+        // missing folder: no error
+        assert_eq!(cleanup_stale_parts_in(&tmp.0.join("nope"), Duration::ZERO), 0);
     }
 
     #[tokio::test]
