@@ -148,6 +148,10 @@ export function installMock(): void {
           later("devices-changed");
           return null;
         }
+        case "check_update":
+          return { current: "0.1.2", latest: q.has("update") ? "0.1.3" : "0.1.2", available: q.has("update") };
+        case "install_update":
+          throw "Mock: kein echtes Update.";
         case "remove_all_devices":
           devices.splice(0);
           later("devices-changed");

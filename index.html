@@ -22,6 +22,14 @@
     </header>
 
     <main>
+      <section id="update-card" class="card update" hidden>
+        <div class="card-head">
+          <h2>Update verfügbar</h2>
+          <button id="btn-update" type="button" class="btn btn-primary btn-small">Jetzt aktualisieren</button>
+        </div>
+        <p id="update-text" class="small"></p>
+      </section>
+
       <section id="public-warning" class="card warn" hidden>
         <div class="warn-head">
           <span id="warn-icon" class="warn-icon"></span>
@@ -81,6 +89,12 @@
         <h3>Empfangene Dateien</h3>
         <div class="row">
           <button id="btn-open-folder" type="button" class="btn">Ordner iSynq öffnen</button>
+        </div>
+
+        <h3>Version</h3>
+        <div class="row">
+          <span id="version-text" class="small muted grow">–</span>
+          <button id="btn-check-update" type="button" class="btn btn-small">Nach Updates suchen</button>
         </div>
       </section>
     </main>

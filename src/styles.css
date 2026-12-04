@@ -297,6 +297,20 @@ main {
   text-align: center;
 }
 
+/* ---- Update ---- */
+
+.card.update {
+  border-color: var(--accent);
+}
+
+.card.update .card-head {
+  margin-bottom: 4px;
+}
+
+.grow {
+  flex: 1;
+}
+
 /* ---- Warning ---- */
 
 .card.warn {
@@ -458,6 +472,16 @@ select:focus-visible,
 .btn-danger:hover:not(:disabled) {
   background: var(--err-text);
   filter: brightness(1.1);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 
 .btn-danger-subtle {

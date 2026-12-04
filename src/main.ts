@@ -7,6 +7,7 @@ import {
   type HistoryItem,
   type Pairing,
   type Status,
+  type UpdateInfo,
 } from "./api";
 import {
   button,
@@ -49,6 +50,11 @@ const el = {
   dialogOk: byId<HTMLButtonElement>("confirm-ok"),
   dialogCancel: byId<HTMLButtonElement>("confirm-cancel"),
   toast: byId("toast"),
+  updateCard: byId("update-card"),
+  updateText: byId("update-text"),
+  updateBtn: byId<HTMLButtonElement>("btn-update"),
+  versionText: byId("version-text"),
+  checkUpdate: byId<HTMLButtonElement>("btn-check-update"),
 };
 
 // ---- State ---------------------------------------------------------------
@@ -75,10 +81,11 @@ function fail(e: unknown): void {
   toast(errorText(e), true);
 }
 
-function confirmDialog(text: string, okLabel: string): Promise<boolean> {
+function confirmDialog(text: string, okLabel: string, danger = true): Promise<boolean> {
   return new Promise((resolve) => {
     el.dialogText.textContent = text;
     el.dialogOk.textContent = okLabel;
+    el.dialogOk.className = danger ? "btn btn-danger" : "btn btn-primary";
     const done = (v: boolean) => {
       el.dialogOk.removeEventListener("click", onOk);
       el.dialogCancel.removeEventListener("click", onCancel);
@@ -310,6 +317,62 @@ function historyRow(item: HistoryItem): HTMLLIElement {
   );
 }
 
+// ---- Updates -----------------------------------------------------------------
+
+const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+let update: UpdateInfo | null = null;
+let updateBusy = false;
+
+function renderUpdate(): void {
+  el.updateCard.hidden = !update?.available;
+  if (update) {
+    el.versionText.textContent = update.available
+      ? `Installiert: ${update.current} · neu: ${update.latest}`
+      : `Version ${update.current} · aktuell`;
+    el.updateText.textContent = `Version ${update.latest} ist da, du hast ${update.current}.`;
+  }
+}
+
+async function checkUpdate(manual: boolean): Promise<void> {
+  if (updateBusy) return;
+  updateBusy = true;
+  el.checkUpdate.disabled = true;
+  try {
+    update = await api.checkUpdate();
+    renderUpdate();
+    if (manual && !update.available) toast("Du hast die neueste Version.");
+  } catch (e) {
+    if (manual) fail(e);
+  } finally {
+    updateBusy = false;
+    el.checkUpdate.disabled = false;
+  }
+}
+
+async function installUpdate(): Promise<void> {
+  if (!update?.available || updateBusy) return;
+  const ok = await confirmDialog(
+    `Auf Version ${update.latest} aktualisieren? iSynq lädt den Installer, schließt sich und Windows fragt nach Adminrechten. Kopplungen und Verlauf bleiben erhalten.`,
+    "Aktualisieren",
+    false,
+  );
+  if (!ok) return;
+  updateBusy = true;
+  el.updateBtn.disabled = true;
+  el.checkUpdate.disabled = true;
+  el.updateBtn.textContent = "Lädt …";
+  try {
+    await api.installUpdate();
+    el.updateBtn.textContent = "Installer startet …";
+  } catch (e) {
+    fail(e);
+    el.updateBtn.textContent = "Jetzt aktualisieren";
+    el.updateBtn.disabled = false;
+    el.checkUpdate.disabled = false;
+    updateBusy = false;
+  }
+}
+
 // ---- Wiring ------------------------------------------------------------------
 
 function wire(): void {
@@ -384,12 +447,17 @@ function wire(): void {
     if (document.visibilityState === "visible") refresh();
   });
 
+  el.updateBtn.addEventListener("click", () => void installUpdate());
+  el.checkUpdate.addEventListener("click", () => void checkUpdate(true));
+  window.setInterval(() => void checkUpdate(false), UPDATE_INTERVAL_MS);
+
   window.setInterval(tick, 1000);
 }
 
 async function start(): Promise<void> {
   wire();
   await Promise.all([loadStatus(), loadPairing(false), loadHistory()]);
+  void checkUpdate(false);
   try {
     await listen(EVENT_HISTORY_CHANGED, () => void loadHistory());
     await listen(EVENT_DEVICES_CHANGED, () => void loadStatus());

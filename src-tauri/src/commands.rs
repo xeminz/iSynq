@@ -14,6 +14,7 @@ use crate::netinfo::Address;
 use crate::pairing;
 use crate::server::PORT;
 use crate::state::AppState;
+use crate::updater::{self, UpdateInfo};
 
 type AppStateRef<'a> = State<'a, Arc<AppState>>;
 type CmdResult<T> = Result<T, String>;
@@ -194,4 +195,15 @@ pub async fn remove_device(state: AppStateRef<'_>, id: String) -> CmdResult<()> 
 pub async fn remove_all_devices(state: AppStateRef<'_>) -> CmdResult<()> {
     state.remove_all_devices();
     Ok(())
+}
+
+#[tauri::command]
+pub async fn check_update() -> CmdResult<UpdateInfo> {
+    updater::check().await
+}
+
+/// Downloads the newest installer, verifies it, starts it and quits the app.
+#[tauri::command]
+pub async fn install_update(state: AppStateRef<'_>) -> CmdResult<()> {
+    updater::install(&state.app).await
 }

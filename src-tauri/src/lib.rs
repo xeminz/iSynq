@@ -11,6 +11,7 @@ mod server;
 mod settings;
 mod state;
 mod tray;
+mod updater;
 
 use std::sync::Arc;
 
@@ -42,6 +43,8 @@ pub fn run() {
             commands::set_open_links,
             commands::remove_device,
             commands::remove_all_devices,
+            commands::check_update,
+            commands::install_update,
         ])
         .setup(|app| {
             let state = Arc::new(AppState::new(app.handle().clone())?);

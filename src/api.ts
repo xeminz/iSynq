@@ -59,7 +59,15 @@ export interface HistoryItem {
   deviceName?: string;
 }
 
+export interface UpdateInfo {
+  current: string;
+  latest: string;
+  available: boolean;
+}
+
 export const api = {
+  checkUpdate: () => invoke<UpdateInfo>("check_update"),
+  installUpdate: () => invoke<null>("install_update"),
   getStatus: () => invoke<Status>("get_status"),
   getPairing: (renew: boolean) => invoke<Pairing>("get_pairing", { renew }),
   setSelectedIp: (ip: string) => invoke<null>("set_selected_ip", { ip }),

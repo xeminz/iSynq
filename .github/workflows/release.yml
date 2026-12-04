@@ -75,4 +75,19 @@ jobs:
 
             Einrichtung Schritt für Schritt: https://xeminz.github.io/iSynq/einrichtung.html
 
+            Ab Version 0.1.2 kannst du Updates direkt in der App installieren (Einstellungen → Version).
+
             Wichtig: Nur im eigenen, vertrauenswürdigen Heim-WLAN benutzen. Nicht in Hotel-, Uni-, Firmen- oder Café-WLANs.
+
+      # Zusätzlich unter festem Namen, damit die Website direkt auf
+      # releases/latest/download/iSynq-setup.exe verlinken kann.
+      - name: Installer unter festem Namen hochladen
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $exe = Get-ChildItem src-tauri/target/release/bundle/nsis/*_x64-setup.exe | Select-Object -First 1
+          if (-not $exe) { Write-Error "Kein Installer gefunden"; exit 1 }
+          Copy-Item $exe.FullName iSynq-setup.exe
+          gh release upload $env:GITHUB_REF_NAME iSynq-setup.exe --clobber
