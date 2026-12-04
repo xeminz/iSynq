@@ -35,6 +35,8 @@ pub struct StatusDto {
     selected_ip: Option<String>,
     url: Option<String>,
     network_public: Option<bool>,
+    /// Another device in the network has reached the selected address since start.
+    lan_reachable: bool,
     devices: Vec<DeviceView>,
     settings: SettingsDto,
     server_running: bool,
@@ -70,6 +72,7 @@ pub async fn get_status(state: AppStateRef<'_>) -> CmdResult<StatusDto> {
     let addresses = state.addresses();
     let selected_ip = state.selected_ip(&addresses);
     let url = selected_ip.as_ref().map(|ip| format!("http://{ip}:{PORT}"));
+    let lan_reachable = selected_ip.as_deref().is_some_and(|ip| state.lan_reached(ip));
     let server = state.server_status();
     Ok(StatusDto {
         port: PORT,
@@ -78,6 +81,7 @@ pub async fn get_status(state: AppStateRef<'_>) -> CmdResult<StatusDto> {
         selected_ip,
         url,
         network_public,
+        lan_reachable,
         devices: state.device_views(),
         settings: SettingsDto {
             open_links: state.settings().open_links,

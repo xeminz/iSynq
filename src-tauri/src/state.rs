@@ -73,6 +73,9 @@ pub struct AppState {
     server: Mutex<ServerStatus>,
     allow_list: Mutex<Option<(Instant, HostAllowList)>>,
     net_profile: Mutex<Option<(Instant, Option<bool>)>>,
+    /// PC addresses (as written in the Host header) that another device on the
+    /// network has reached since start. Proves the firewall lets traffic through.
+    lan_reached: Mutex<Vec<String>>,
 }
 
 impl AppState {
@@ -99,6 +102,7 @@ impl AppState {
             server: Mutex::new(ServerStatus::default()),
             allow_list: Mutex::new(None),
             net_profile: Mutex::new(None),
+            lan_reached: Mutex::new(Vec::new()),
         })
     }
 
@@ -108,6 +112,31 @@ impl AppState {
 
     fn path(&self, file: &str) -> PathBuf {
         self.data_dir.join(file)
+    }
+
+    /// Records that a request from `remote` arrived for the PC address `host_ip`
+    /// (Host header, port and brackets stripped). Requests from this PC itself
+    /// (loopback, or remote == host) prove nothing and are ignored. Emits
+    /// `devices-changed` the first time an address is reached, so the window
+    /// re-reads the status and can drop the network warning.
+    pub fn note_lan_contact(&self, remote: IpAddr, host_ip: &str) {
+        let Ok(host) = host_ip.parse::<IpAddr>() else { return };
+        if remote.is_loopback() || remote == host {
+            return;
+        }
+        let host = host.to_string();
+        let mut reached = lock(&self.lan_reached);
+        if reached.contains(&host) {
+            return;
+        }
+        reached.push(host);
+        drop(reached);
+        self.emit(EVENT_DEVICES);
+    }
+
+    /// True if another device has reached the PC under `ip` since start.
+    pub fn lan_reached(&self, ip: &str) -> bool {
+        lock(&self.lan_reached).iter().any(|h| h == ip)
     }
 
     fn emit(&self, event: &str) {

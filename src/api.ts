@@ -29,6 +29,8 @@ export interface Status {
   /** null if the PC has no private LAN address. */
   url: string | null;
   networkPublic: boolean | null;
+  /** Another device in the network has reached the selected address since start. */
+  lanReachable: boolean;
   devices: Device[];
   settings: Settings;
   serverRunning: boolean;

@@ -96,6 +96,7 @@ export function installMock(): void {
     selectedIp,
     url: `http://${selectedIp}:47474`,
     networkPublic: q.has("privat") ? false : true,
+    lanReachable: q.has("erreicht"),
     devices,
     settings: { openLinks },
     serverRunning: !q.has("fehler"),

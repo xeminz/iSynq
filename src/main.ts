@@ -146,7 +146,9 @@ function renderStatus(s: Status): void {
     el.ipWrap.hidden = true;
   }
 
-  el.publicWarning.hidden = s.networkPublic !== true;
+  // Only warn while nothing from the network got through: once the iPhone has
+  // reached the PC, the connection demonstrably works despite the profile.
+  el.publicWarning.hidden = s.networkPublic !== true || s.lanReachable;
 
   if (document.activeElement !== el.openLinks) {
     el.openLinks.checked = s.settings.openLinks;

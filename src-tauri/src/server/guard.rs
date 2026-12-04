@@ -80,6 +80,16 @@ pub fn check_request(
 }
 
 /// Source-IP filter + Host/Origin/OPTIONS/Sec-Fetch-Site checks for every request.
+/// IP part of a Host header value: `192.168.1.5:47474` -> `192.168.1.5`,
+/// `[fe80::1]:47474` -> `fe80::1`. Names are returned unchanged (and then
+/// ignored by `note_lan_contact`, which only accepts IP addresses).
+fn host_ip_of(host: &str) -> &str {
+    if let Some(rest) = host.strip_prefix('[') {
+        return rest.split(']').next().unwrap_or(rest);
+    }
+    host.rsplit_once(':').map_or(host, |(h, _)| h)
+}
+
 pub async fn request_guard(
     State(state): State<Arc<AppState>>,
     ConnectInfo(remote): ConnectInfo<SocketAddr>,
@@ -96,7 +106,12 @@ pub async fn request_guard(
         result = check_request(&state.allow_list(true), req.method(), &path, req.headers());
     }
     match result {
-        Ok(()) => next.run(req).await,
+        Ok(()) => {
+            if let Some(host) = req.headers().get(header::HOST).and_then(|v| v.to_str().ok()) {
+                state.note_lan_contact(remote.ip(), host_ip_of(host));
+            }
+            next.run(req).await
+        }
         Err(Reject::Misdirected) => ApiError::new(
             StatusCode::MISDIRECTED_REQUEST,
             "bad_host",
@@ -168,6 +183,14 @@ pub async fn require_auth(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn host_ip_strips_port_and_brackets() {
+        assert_eq!(host_ip_of("192.168.1.5:47474"), "192.168.1.5");
+        assert_eq!(host_ip_of("192.168.1.5"), "192.168.1.5");
+        assert_eq!(host_ip_of("[fe80::1]:47474"), "fe80::1");
+        assert_eq!(host_ip_of("laptop:47474"), "laptop");
+    }
     use std::net::Ipv4Addr;
 
     fn list() -> HostAllowList {
