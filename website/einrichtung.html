@@ -63,16 +63,16 @@
       <li>Bestätige die Administrator-Abfrage. Der Installer braucht sie für die Firewall-Regel.</li>
       <li>Nach dem Start erscheint iSynq als Symbol unten rechts im Tray (eventuell hinter dem Pfeil <strong>^</strong>).</li>
     </ol>
-    <p>Updates: Ab Version 0.1.2 sucht iSynq selbst nach neuen Versionen. Gibt es eine, erscheint oben im Fenster <strong>Update verfügbar</strong>. Ein Klick auf <strong>Jetzt aktualisieren</strong> lädt den Installer, prüft ihn und startet ihn. Kopplungen und Verlauf bleiben erhalten. Von Hand geht es unter <strong>Einstellungen → Version → Nach Updates suchen</strong>.</p>
+    <p>Ab Version 0.1.2 prüft iSynq beim Start und alle 6 Stunden, ob es eine neue Version gibt. Gibt es eine, erscheint oben im Fenster <strong>Update verfügbar</strong>. Ein Klick auf <strong>Jetzt aktualisieren</strong> lädt den Installer, prüft ihn und startet ihn. Kopplungen und Verlauf bleiben erhalten. Von Hand geht es unter <strong>Einstellungen → Version → Nach Updates suchen</strong>.</p>
 
     <h2 id="wlan">2. WLAN auf Privat stellen</h2>
-    <p>Windows blockiert eingehende Verbindungen in Netzen mit dem Profil <em>Öffentlich</em>. Das ist gut so, für dein Heimnetz brauchst du aber <em>Privat</em>.</p>
+    <p>Windows blockiert eingehende Verbindungen in Netzen mit dem Profil <em>Öffentlich</em>. In fremden Netzen schützt dich das, für dein Heimnetz brauchst du aber <em>Privat</em>.</p>
     <ol>
       <li>Öffne <strong>Einstellungen</strong> → <strong>Netzwerk und Internet</strong> → <strong>WLAN</strong>.</li>
       <li>Klick auf dein Netzwerk (bzw. „Eigenschaften“).</li>
       <li>Unter <strong>Netzwerkprofiltyp</strong> wählst du <strong>Privates Netzwerk</strong>.</li>
     </ol>
-    <p>iSynq ändert das Profil nie selbst. Steht dein WLAN auf <em>Öffentlich</em>, zeigt das iSynq-Fenster einen Hinweis.</p>
+    <p>iSynq ändert das Profil nie selbst. Steht dein WLAN auf <em>Öffentlich</em>, zeigt das iSynq-Fenster einen Hinweis, bis zum ersten Mal ein Gerät aus dem WLAN durchkommt.</p>
     <p class="note">Mach das nur in deinem eigenen WLAN. In fremden Netzen bleibt das Profil auf <em>Öffentlich</em> und iSynq ist dort nicht erreichbar.</p>
 
     <h2 id="firewall">3. Firewall</h2>
