@@ -3,6 +3,10 @@ import {
   api,
   EVENT_DEVICES_CHANGED,
   EVENT_HISTORY_CHANGED,
+  EVENT_OUTBOX_CHANGED,
+  EVENT_OUTBOX_DROPPED,
+  type AddFilesResult,
+  type OutItem,
   type Device,
   type HistoryItem,
   type Pairing,
@@ -50,6 +54,11 @@ const el = {
   dialogOk: byId<HTMLButtonElement>("confirm-ok"),
   dialogCancel: byId<HTMLButtonElement>("confirm-cancel"),
   toast: byId("toast"),
+  sendText: byId<HTMLTextAreaElement>("send-text"),
+  sendTextBtn: byId<HTMLButtonElement>("btn-send-text"),
+  pickFiles: byId<HTMLButtonElement>("btn-pick-files"),
+  outboxList: byId<HTMLUListElement>("outbox-list"),
+  clearOutbox: byId<HTMLButtonElement>("btn-clear-outbox"),
   updateCard: byId("update-card"),
   updateText: byId("update-text"),
   updateBtn: byId<HTMLButtonElement>("btn-update"),
@@ -317,6 +326,92 @@ function historyRow(item: HistoryItem): HTMLLIElement {
   );
 }
 
+// ---- Outbox (PC → iPhone) ----------------------------------------------------
+
+async function loadOutbox(): Promise<void> {
+  try {
+    renderOutbox(await api.getOutbox());
+  } catch (e) {
+    fail(e);
+  }
+}
+
+function renderOutbox(items: OutItem[]): void {
+  el.clearOutbox.hidden = items.length === 0;
+  el.outboxList.replaceChildren(...items.map(outboxRow));
+}
+
+function outboxRow(item: OutItem): HTMLLIElement {
+  const body = h("div", { class: "item-body" });
+  const meta: string[] = [formatWhen(item.createdAt)];
+  if (item.kind === "file") {
+    body.append(h("div", { class: "item-title ellipsis", text: item.fileName ?? "Datei" }));
+    const size = formatSize(item.size);
+    if (size) meta.push(size);
+    meta.push(item.fetched ? "abgeholt" : "wartet aufs iPhone");
+  } else if (item.kind === "link") {
+    const { host, rest } = linkParts(item.url ?? "");
+    if (host) body.append(h("div", { class: "item-title ellipsis", text: host }));
+    body.append(h("div", { class: "preview ellipsis small", text: rest }));
+  } else {
+    body.append(h("div", { class: "preview clamp", text: item.text ?? "" }));
+  }
+  body.append(h("div", { class: "muted small", text: meta.join(" · ") }));
+  const remove = button("Entfernen", "btn btn-subtle btn-small", async () => {
+    try {
+      await api.removeOutboxItem(item.id);
+    } catch (e) {
+      fail(e);
+    }
+    await loadOutbox();
+  });
+  return h(
+    "li",
+    { class: `item item-${item.kind}` },
+    h("span", { class: "item-icon" }, icon(item.kind)),
+    body,
+    h("div", { class: "item-actions" }, remove),
+  );
+}
+
+async function sendText(): Promise<void> {
+  const text = el.sendText.value;
+  if (!text.trim()) {
+    el.sendText.focus();
+    return;
+  }
+  el.sendTextBtn.disabled = true;
+  try {
+    await api.sendTextToPhone(text);
+    el.sendText.value = "";
+    toast("Bereit fürs iPhone");
+    await loadOutbox();
+  } catch (e) {
+    fail(e);
+  } finally {
+    el.sendTextBtn.disabled = false;
+  }
+}
+
+function filesToast(r: AddFilesResult): void {
+  if (r.added === 0 && r.skipped === 0) return;
+  const parts: string[] = [];
+  if (r.added > 0) parts.push(r.added === 1 ? "1 Datei bereit fürs iPhone" : `${r.added} Dateien bereit fürs iPhone`);
+  if (r.skipped > 0) parts.push(r.skipped === 1 ? "1 übersprungen (Ordner oder nicht lesbar)" : `${r.skipped} übersprungen (Ordner oder nicht lesbar)`);
+  toast(parts.join(", "), r.added === 0);
+}
+
+async function pickFiles(): Promise<void> {
+  el.pickFiles.disabled = true;
+  try {
+    filesToast(await api.pickFilesForPhone());
+  } catch (e) {
+    fail(e);
+  } finally {
+    el.pickFiles.disabled = false;
+  }
+}
+
 // ---- Updates -----------------------------------------------------------------
 
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -447,6 +542,24 @@ function wire(): void {
     if (document.visibilityState === "visible") refresh();
   });
 
+  el.sendTextBtn.addEventListener("click", () => void sendText());
+  el.sendText.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+      ev.preventDefault();
+      void sendText();
+    }
+  });
+  el.pickFiles.addEventListener("click", () => void pickFiles());
+  el.clearOutbox.addEventListener("click", async () => {
+    if (!(await confirmDialog("Alles entfernen, was noch fürs iPhone bereitliegt?", "Entfernen"))) return;
+    try {
+      await api.clearOutbox();
+    } catch (e) {
+      fail(e);
+    }
+    await loadOutbox();
+  });
+
   el.updateBtn.addEventListener("click", () => void installUpdate());
   el.checkUpdate.addEventListener("click", () => void checkUpdate(true));
   window.setInterval(() => void checkUpdate(false), UPDATE_INTERVAL_MS);
@@ -456,11 +569,13 @@ function wire(): void {
 
 async function start(): Promise<void> {
   wire();
-  await Promise.all([loadStatus(), loadPairing(false), loadHistory()]);
+  await Promise.all([loadStatus(), loadPairing(false), loadHistory(), loadOutbox()]);
   void checkUpdate(false);
   try {
     await listen(EVENT_HISTORY_CHANGED, () => void loadHistory());
     await listen(EVENT_DEVICES_CHANGED, () => void loadStatus());
+    await listen(EVENT_OUTBOX_CHANGED, () => void loadOutbox());
+    await listen<AddFilesResult>(EVENT_OUTBOX_DROPPED, (ev) => filesToast(ev.payload));
   } catch (e) {
     fail(e);
   }

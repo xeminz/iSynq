@@ -59,12 +59,13 @@ jobs:
           uploadWorkflowArtifacts: ${{ !startsWith(github.ref, 'refs/tags/') }}
           args: "--bundles nsis"
           releaseBody: |
-            iSynq für Windows: Text, Links, Fotos und Dateien vom iPhone direkt auf deinen PC – über dein WLAN, ohne Account und ohne Cloud.
+            iSynq für Windows: Text, Links, Fotos und Dateien zwischen iPhone und PC – über dein WLAN, ohne Account und ohne Cloud.
 
             **Was drin ist**
             - Koppeln per QR-Code
             - Text und Links vom iPhone landen in der Zwischenablage (Links auf Wunsch im Browser)
             - Fotos und Dateien landen in `Downloads\iSynq`
+            - Vom PC ans iPhone: Text, Links und Dateien im Fenster bereitlegen oder ins Fenster ziehen, am iPhone in der Web-App unter „Vom PC“ abholen
             - Verlauf der letzten 50 Einträge
             - Der Installer legt eine Firewall-Regel an: nur Port 47474, nur Netzwerkprofil „Privat“, nur lokales Subnetz
 

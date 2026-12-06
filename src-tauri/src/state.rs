@@ -15,6 +15,7 @@ use crate::auth::{self, Backoff, Token};
 use crate::devices::{Device, DeviceKind, DeviceView, MAX_DEVICES};
 use crate::history::{History, HistoryItem, StoredItem};
 use crate::netinfo::{self, Address, HostAllowList};
+use crate::outbox::{OutFile, OutItem, Outbox};
 use crate::pairing::PairingCode;
 use crate::server::PORT;
 use crate::settings::Settings;
@@ -31,6 +32,7 @@ const NET_PROFILE_TTL: Duration = Duration::from_secs(30);
 
 pub const EVENT_HISTORY: &str = "history-changed";
 pub const EVENT_DEVICES: &str = "devices-changed";
+pub const EVENT_OUTBOX: &str = "outbox-changed";
 
 /// Locks a mutex; a poisoned lock is recovered (the data is still consistent enough
 /// for this app – every critical section is short and panic-free by design).
@@ -76,6 +78,8 @@ pub struct AppState {
     /// PC addresses (as written in the Host header) that another device on the
     /// network has reached since start. Proves the firewall lets traffic through.
     lan_reached: Mutex<Vec<String>>,
+    /// PC → iPhone (in memory only).
+    outbox: Outbox,
 }
 
 impl AppState {
@@ -103,6 +107,7 @@ impl AppState {
             allow_list: Mutex::new(None),
             net_profile: Mutex::new(None),
             lan_reached: Mutex::new(Vec::new()),
+            outbox: Outbox::default(),
         })
     }
 
@@ -208,13 +213,60 @@ impl AppState {
             devices.clear();
             self.save_devices(&devices);
         }
+        // Security doc §9: re-pairing empties the outbox.
+        self.outbox.clear();
         self.emit(EVENT_DEVICES);
+        self.emit(EVENT_OUTBOX);
     }
 
     fn save_devices(&self, devices: &[Device]) {
         if let Err(e) = write_json_atomic(&self.path(DEVICES_FILE), &devices) {
             tracing::error!("devices.json could not be written: {e}");
         }
+    }
+
+    // ----------------------------------------------------------------- outbox
+
+    pub fn outbox_items(&self) -> Vec<OutItem> {
+        self.outbox.list()
+    }
+
+    pub fn outbox_add_text(&self, text: &str) -> Result<OutItem, String> {
+        let item = self.outbox.add_text(text)?;
+        self.emit(EVENT_OUTBOX);
+        Ok(item)
+    }
+
+    /// Returns (added, skipped).
+    pub fn outbox_add_files(&self, paths: &[PathBuf]) -> (Vec<OutItem>, usize) {
+        let result = self.outbox.add_files(paths);
+        if !result.0.is_empty() {
+            self.emit(EVENT_OUTBOX);
+        }
+        result
+    }
+
+    pub fn outbox_file(&self, id: &str) -> Option<OutFile> {
+        self.outbox.file(id)
+    }
+
+    pub fn outbox_mark_fetched(&self, id: &str) {
+        if self.outbox.mark_fetched(id) {
+            self.emit(EVENT_OUTBOX);
+        }
+    }
+
+    pub fn outbox_remove(&self, id: &str) -> bool {
+        let removed = self.outbox.remove(id);
+        if removed {
+            self.emit(EVENT_OUTBOX);
+        }
+        removed
+    }
+
+    pub fn outbox_clear(&self) {
+        self.outbox.clear();
+        self.emit(EVENT_OUTBOX);
     }
 
     // ---------------------------------------------------------------- history

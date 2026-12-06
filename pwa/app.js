@@ -72,6 +72,9 @@ const el = {
   uploadList: $('upload-list'),
   uploadNote: $('upload-note'),
 
+  outboxList: $('outbox-list'),
+  outboxEmpty: $('outbox-empty'),
+  outboxTitle: $('outbox-title'),
   historyList: $('history-list'),
   historyEmpty: $('history-empty'),
   clearHistory: $('clear-history'),
@@ -99,6 +102,8 @@ const state = {
   historyLoading: false,
   historyAgain: false,
   expanded: new Set(),
+  outboxSig: null,
+  outboxLoading: false,
   pollTimer: 0,
   textBusy: false,
   textStatusTimer: 0,
@@ -860,6 +865,7 @@ function stopPolling() {
 
 async function refreshHistory() {
   if (state.screen !== 'main') return;
+  refreshOutbox();
   if (state.historyLoading) {
     state.historyAgain = true;
     return;
@@ -878,6 +884,132 @@ async function refreshHistory() {
       refreshHistory();
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Vom PC (Outbox)
+// ---------------------------------------------------------------------------
+
+async function refreshOutbox() {
+  if (state.screen !== 'main' || state.outboxLoading) return;
+  state.outboxLoading = true;
+  try {
+    const data = await api('GET', '/api/outbox', undefined, { owner: refreshOutbox });
+    renderOutbox(Array.isArray(data.items) ? data.items : []);
+  } catch {
+    // Netzwerk- und Auth-Fehler zeigt schon refreshHistory an.
+  } finally {
+    state.outboxLoading = false;
+  }
+}
+
+function renderOutbox(rawItems) {
+  const items = rawItems.filter((it) => it && typeof it === 'object');
+  const sig = items.map((it) => str(it.id) + (it.fetched === true ? '+' : '')).join('|');
+  el.outboxEmpty.hidden = items.length > 0;
+  el.outboxTitle.textContent = items.length > 0 ? `Vom PC (${items.length})` : 'Vom PC';
+  if (sig === state.outboxSig) {
+    for (const t of el.outboxList.querySelectorAll('time[data-iso]')) {
+      t.textContent = relativeTime(t.dataset.iso);
+    }
+    return;
+  }
+  state.outboxSig = sig;
+  const frag = document.createDocumentFragment();
+  for (const item of items) frag.appendChild(buildOutboxItem(item));
+  el.outboxList.textContent = '';
+  el.outboxList.appendChild(frag);
+}
+
+function buildOutboxItem(item) {
+  const id = str(item.id);
+  const kind = str(item.kind);
+  const li = document.createElement('li');
+  li.className = 'history-item';
+  const icon = document.createElement('div');
+  icon.className = 'history-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  const body = document.createElement('div');
+  body.className = 'history-body';
+  const meta = document.createElement('p');
+  meta.className = 'history-meta';
+  const actions = document.createElement('div');
+  actions.className = 'history-actions outbox-actions';
+
+  if (kind === 'file') {
+    const name = str(item.fileName) || 'Datei';
+    icon.textContent = fileIcon(name);
+    const p = document.createElement('p');
+    p.className = 'history-file';
+    p.textContent = name;
+    body.appendChild(p);
+    const size = formatSize(item.size);
+    if (size) meta.append(document.createTextNode(size + ' · '));
+    if (item.fetched === true) meta.append(document.createTextNode('geladen · '));
+    // Gleicher Origin: Safari schickt das HttpOnly-Cookie mit, der Token steht nie in der URL.
+    const a = document.createElement('a');
+    a.className = 'btn btn-small btn-secondary';
+    a.href = '/api/outbox/' + encodeURIComponent(id) + '/file';
+    a.setAttribute('download', name);
+    a.textContent = 'Laden';
+    a.addEventListener('click', () => window.setTimeout(refreshOutbox, 3000));
+    actions.appendChild(a);
+  } else {
+    const value = kind === 'link' ? str(item.url) : str(item.text);
+    if (kind === 'link') {
+      icon.textContent = '🔗';
+      const href = safeHttpUrl(value);
+      if (href) {
+        const a = document.createElement('a');
+        a.className = 'history-link';
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = value;
+        body.appendChild(a);
+      } else {
+        body.appendChild(buildTextPreview(id, value));
+      }
+    } else {
+      icon.textContent = '📝';
+      body.appendChild(buildTextPreview(id, value));
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-small btn-secondary';
+    btn.textContent = 'Kopieren';
+    // Synchron, kein await davor (sonst blockt iOS das Kopieren).
+    btn.addEventListener('click', () => copyWithFeedback(btn, value));
+    actions.appendChild(btn);
+  }
+
+  const time = document.createElement('time');
+  const iso = str(item.createdAt);
+  time.dataset.iso = iso;
+  if (Number.isFinite(Date.parse(iso))) time.dateTime = iso;
+  time.title = absoluteTime(iso);
+  time.textContent = relativeTime(iso);
+  meta.appendChild(time);
+  body.appendChild(meta);
+
+  const del = document.createElement('button');
+  del.type = 'button';
+  del.className = 'btn btn-small btn-plain outbox-remove';
+  del.textContent = '✕';
+  del.setAttribute('aria-label', 'Entfernen');
+  del.addEventListener('click', async () => {
+    del.disabled = true;
+    try {
+      await api('DELETE', '/api/outbox/' + encodeURIComponent(id));
+    } catch {
+      // Schon weg oder offline: die nächste Aktualisierung zeigt den echten Stand.
+    }
+    refreshOutbox();
+  });
+  actions.appendChild(del);
+
+  li.append(icon, body, actions);
+  return li;
 }
 
 function historySignature(items) {

@@ -60,6 +60,23 @@
         <p class="note small">Nur im eigenen WLAN verwenden.</p>
       </section>
 
+      <section class="card" aria-labelledby="send-title">
+        <div class="card-head">
+          <h2 id="send-title">An iPhone senden</h2>
+          <button id="btn-clear-outbox" type="button" class="btn btn-subtle btn-small" hidden>Alle entfernen</button>
+        </div>
+        <textarea id="send-text" class="textbox" rows="3" placeholder="Text oder Link" aria-label="Text oder Link fürs iPhone"></textarea>
+        <div class="row">
+          <button id="btn-send-text" type="button" class="btn btn-primary">Senden</button>
+          <button id="btn-pick-files" type="button" class="btn">Dateien wählen</button>
+        </div>
+        <p class="muted small">
+          Du kannst Dateien auch ins Fenster ziehen. Am iPhone öffnest du die iSynq-Web-App, dort steht alles
+          unter „Vom PC“. Einträge verfallen nach 24 Stunden.
+        </p>
+        <ul id="outbox-list" class="list"></ul>
+      </section>
+
       <section class="card" aria-labelledby="history-title">
         <div class="card-head">
           <h2 id="history-title">Verlauf</h2>

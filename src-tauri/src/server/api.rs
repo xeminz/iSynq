@@ -6,7 +6,8 @@ use std::sync::Arc;
 use axum::{
     Extension,
     body::Bytes,
-    extract::{ConnectInfo, Multipart, State, rejection::BytesRejection, multipart::MultipartRejection},
+    body::Body,
+    extract::{ConnectInfo, Multipart, Path, State, rejection::BytesRejection, multipart::MultipartRejection},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{IntoResponse, Response},
 };
@@ -18,6 +19,7 @@ use crate::devices::{self, DeviceKind};
 use crate::files::{self, SaveError};
 use crate::history::{HistoryItem, StoredItem};
 use crate::links;
+use crate::outbox;
 use crate::state::{AddDeviceError, AppState, AuthDevice};
 
 use super::PORT;
@@ -393,6 +395,48 @@ pub async fn shortcut_token(
     json(StatusCode::OK, &json!({ "token": token.as_str(), "url": url }))
 }
 
+// ------------------------------------------------------------------ outbox (PC → iPhone)
+
+/// `GET /api/outbox`: what the PC has put out for the iPhone, newest first.
+pub async fn outbox(State(state): Shared) -> Response {
+    json(StatusCode::OK, &json!({ "items": state.outbox_items() }))
+}
+
+/// `DELETE /api/outbox/{id}`: the iPhone is done with an entry.
+pub async fn outbox_remove(State(state): Shared, Path(id): Path<String>) -> Response {
+    if state.outbox_remove(&id) {
+        json(StatusCode::OK, &json!({ "ok": true }))
+    } else {
+        ApiError::not_found().into_response()
+    }
+}
+
+/// `GET /api/outbox/{id}/file`: streams a file the user put into the outbox.
+/// Addressed only by the random ID; always `attachment`, sandbox CSP, no caching.
+pub async fn outbox_file(State(state): Shared, Path(id): Path<String>) -> Result<Response, ApiError> {
+    let file = state.outbox_file(&id).ok_or_else(ApiError::not_found)?;
+    let handle = tokio::fs::File::open(&file.path).await.map_err(|e| {
+        tracing::warn!("outbox: file not readable: {}", e.kind());
+        ApiError::new(StatusCode::GONE, "gone", "Die Datei ist auf dem PC nicht mehr da.")
+    })?;
+    let meta = handle.metadata().await.map_err(|_| ApiError::internal("Datei nicht lesbar."))?;
+    if !meta.is_file() {
+        return Err(ApiError::new(StatusCode::GONE, "gone", "Die Datei ist auf dem PC nicht mehr da."));
+    }
+    state.outbox_mark_fetched(&id);
+
+    let body = Body::from_stream(tokio_util::io::ReaderStream::with_capacity(handle, 64 * 1024));
+    let mut res = Response::new(body);
+    let h = res.headers_mut();
+    let disposition = HeaderValue::from_str(&outbox::content_disposition(&file.name))
+        .unwrap_or_else(|_| HeaderValue::from_static("attachment; filename=\"download\""));
+    h.insert(header::CONTENT_DISPOSITION, disposition);
+    h.insert(header::CONTENT_TYPE, HeaderValue::from_static(outbox::content_type(&file.name)));
+    h.insert(header::CONTENT_LENGTH, HeaderValue::from(meta.len()));
+    h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; sandbox"));
+    Ok(res)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -442,3 +486,4 @@ mod tests {
         );
     }
 }
+

@@ -21,7 +21,7 @@ use axum::{
     Router,
     extract::{ConnectInfo, DefaultBodyLimit, Request},
     middleware,
-    routing::{any, get, post},
+    routing::{any, delete, get, post},
 };
 use hyper::body::Incoming;
 use hyper_util::rt::{TokioIo, TokioTimer};
@@ -137,6 +137,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/api/history", get(api::history).delete(api::clear_history))
         .route("/api/shortcut-token", post(api::shortcut_token))
+        .route("/api/outbox", get(api::outbox))
+        .route("/api/outbox/{id}", delete(api::outbox_remove))
+        .route("/api/outbox/{id}/file", get(api::outbox_file))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             guard::require_auth,

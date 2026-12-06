@@ -6,6 +6,7 @@ mod files;
 mod history;
 mod links;
 mod netinfo;
+mod outbox;
 mod pairing;
 mod server;
 mod settings;
@@ -15,7 +16,7 @@ mod updater;
 
 use std::sync::Arc;
 
-use tauri::{Manager, RunEvent, WindowEvent};
+use tauri::{DragDropEvent, Emitter, Manager, RunEvent, WindowEvent};
 
 use crate::state::AppState;
 
@@ -31,6 +32,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::get_status,
             commands::get_pairing,
@@ -44,6 +46,11 @@ pub fn run() {
             commands::remove_device,
             commands::remove_all_devices,
             commands::check_update,
+            commands::get_outbox,
+            commands::send_text_to_phone,
+            commands::pick_files_for_phone,
+            commands::remove_outbox_item,
+            commands::clear_outbox,
             commands::install_update,
         ])
         .setup(|app| {
@@ -51,6 +58,21 @@ pub fn run() {
             app.manage(state.clone());
 
             tray::setup(app)?;
+
+            // Debug builds only: `ISYNQ_DEV_OUTBOX="C:\a.pdf|Hallo|https://x.y"` fills the
+            // outbox for integration tests (existing paths become files, the rest text).
+            #[cfg(debug_assertions)]
+            if let Ok(spec) = std::env::var("ISYNQ_DEV_OUTBOX") {
+                tracing::warn!("DEV: outbox filled from ISYNQ_DEV_OUTBOX");
+                for part in spec.split('|').filter(|p| !p.is_empty()) {
+                    let path = std::path::PathBuf::from(part);
+                    if path.exists() {
+                        state.outbox_add_files(&[path]);
+                    } else {
+                        let _ = state.outbox_add_text(part);
+                    }
+                }
+            }
 
             // Warm the network-profile cache so the first get_status is fast.
             let warm = state.clone();
@@ -72,6 +94,18 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // Files dropped onto the window go to the iPhone outbox. The paths come
+            // from Windows (Rust side), never from the web view.
+            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event
+                && window.label() == "main"
+                && let Some(state) = window.try_state::<Arc<AppState>>()
+            {
+                let (added, skipped) = state.outbox_add_files(paths);
+                let _ = window.emit(
+                    "outbox-dropped",
+                    serde_json::json!({ "added": added.len(), "skipped": skipped }),
+                );
+            }
             // Closing the window only hides it; the app lives in the tray.
             if let WindowEvent::CloseRequested { api, .. } = event
                 && window.label() == "main"

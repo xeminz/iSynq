@@ -718,6 +718,16 @@ strong {
   align-self: center;
 }
 
+.outbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+a.btn {
+  text-decoration: none;
+}
+
 .empty {
   padding: 8px 0 12px;
   text-align: center;

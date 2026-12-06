@@ -1,4 +1,4 @@
-# iSynq – Spezifikation MVP (Schritt 1 + 2)
+# iSynq – Spezifikation (Schritt 1 bis 3)
 
 Verbindlich für alle, die am Code arbeiten. Bei Widerspruch zu `docs/sicherheit-mvp.md` gilt **diese Datei** (Abweichungen stehen unten in Abschnitt 9).
 
@@ -7,7 +7,8 @@ iSynq verbindet ein iPhone (Safari-Web-App + iOS-Kurzbefehl) mit einem Windows-L
 **Umfang dieser Runde**
 - Schritt 1: Koppeln per QR-Code; Text vom iPhone landet in der Windows-Zwischenablage.
 - Schritt 2: Links (optional im Browser öffnen), Fotos und Dateien vom iPhone in `Downloads\iSynq`, Windows-Benachrichtigung, Verlauf (50 Einträge) in beiden Apps.
-- **Nicht** in dieser Runde: PC → iPhone (Schritt 3), WebSocket, Tastenkürzel, Explorer-Kontextmenü, Autostart, mDNS.
+- Schritt 3 (ab 0.2.0): PC → iPhone über eine Outbox. Text, Links und Dateien legt der Nutzer am PC bereit (Fenster, Drag & Drop, Tray „Zwischenablage an iPhone senden“), die Web-App zeigt sie unter „Vom PC“.
+- **Nicht** in dieser Runde: WebSocket/Push, Tastenkürzel, Explorer-Kontextmenü, Autostart, mDNS.
 
 ---
 
@@ -77,6 +78,9 @@ Alle JSON-Antworten `Content-Type: application/json; charset=utf-8`, `/api/*` mi
 | `POST /api/upload` | ja | `multipart/form-data`, ein oder mehrere Felder namens `file` (Dateiname aus dem Part) | `200 {"ok":true,"items":[HistoryItem…]}` |
 | `GET /api/history` | ja | – | `{"items":[HistoryItem…]}` neueste zuerst, max. 50 |
 | `DELETE /api/history` | ja | – | `{"ok":true}` |
+| `GET /api/outbox` | ja | – | `{"items":[OutItem…]}` neueste zuerst, max. 50; `OutItem = {id, kind: text|link|file, text?, url?, fileName?, size?, createdAt, fetched}` |
+| `DELETE /api/outbox/{id}` | ja | – | `200 {"ok":true}`; unbekannt → `404` |
+| `GET /api/outbox/{id}/file` | ja (Cookie oder Bearer) | – | Datei als Stream: `Content-Disposition: attachment` (ASCII + `filename*`), `Content-Type` octet-stream (Ausnahme jpeg/png/heic), CSP `default-src 'none'; sandbox`, `no-store`. Unbekannt/Text → `404`, Datei am PC weg → `410` |
 | `POST /api/shortcut-token` | ja, **nur Cookie** | `{"name":"Kurzbefehl"}` optional | `{"token","url":"http://<lan-ip>:47474"}` |
 
 **`POST /api/text` – Verhalten**
@@ -127,8 +131,14 @@ Commands (Rust `#[tauri::command]`, Namen exakt so, Rückgaben als JSON via serd
 | `reveal_history_file` | `{ id }` | `null` – Explorer mit Datei markiert (nur IDs, Pfad bleibt in Rust) |
 | `set_open_links` | `{ value: bool }` | `null` |
 | `remove_device` | `{ id }` | `null` |
-| `remove_all_devices` | – | `null` |
-Event: `history-changed` (ohne Payload) → UI lädt `get_history` neu; `devices-changed` analog.
+| `remove_all_devices` | – | `null` – leert auch die Outbox |
+| `get_outbox` | – | `OutItem[]` |
+| `send_text_to_phone` | `{ text }` | `OutItem` – einzelner http(s)-Link wird `kind: link`, max. 1 MB |
+| `pick_files_for_phone` | – | `{ added, skipped }` – öffnet den Dateidialog in Rust, Pfade kommen nie aus der Web-View |
+| `remove_outbox_item` | `{ id }` | `null` |
+| `clear_outbox` | – | `null` |
+| `check_update` / `install_update` | – | `{ current, latest, available }` / `null` (lädt, prüft SHA-256, startet Installer, beendet App) |
+Event: `history-changed` (ohne Payload) → UI lädt `get_history` neu; `devices-changed` und `outbox-changed` analog. `outbox-dropped` (`{added, skipped}`) nach Drag & Drop von Dateien ins Fenster (Pfade aus dem Tauri-Fensterereignis in Rust).
 
 Adresswahl: `local_ip_address::list_afinet_netifas()`, nur IPv4 privat (10/8, 172.16/12, 192.168/16), ohne Adapter mit `vEthernet|WSL|Hyper-V|VirtualBox|VMware|Tailscale|ZeroTier|WireGuard|VPN|Loopback` im Namen; WLAN-Adapter bevorzugen. Gewählte IP in `settings.json` merken.
 Netzwerkprofil: `powershell -NoProfile -Command "(Get-NetConnectionProfile).NetworkCategory"` mit `CREATE_NO_WINDOW`, beim Fensteröffnen; `Public` → `networkPublic: true`. UI zeigt dann den Hinweis aus sicherheit-mvp.md §2 (Profil auf *Privat* stellen).
@@ -169,7 +179,8 @@ Hinweise: Kurzbefehl **nicht** per iCloud-Link teilen (enthält Token); bei geä
 1. Anmeldung: Cookie (`HttpOnly`, `SameSite=Strict`) **oder** Bearer – statt nur Bearer/localStorage (wegen getrennter Home-Bildschirm-Speicher). CSRF-Schutz über SameSite=Strict + Origin-/Host-Prüfung + Sec-Fetch-Site.
 2. QR enthält einen **Kopplungscode** (10 min), nicht den Geräte-Token. Geräte-Tokens pro Gerät, gespeichert nur als SHA-256 → kein DPAPI.
 3. Bind an `0.0.0.0` + Quell-IP-Filter (kein Neu-Binden pro Interface).
-4. Kein WebSocket in dieser Runde (Schritt 3). Outbox/Downloads (§9 dort) erst in Schritt 3.
+4. Kein WebSocket. Die Web-App fragt `/api/outbox` zusammen mit dem Verlauf alle 10 s ab, solange sie offen ist. Outbox nur im Speicher (Neustart leert sie), 24 h, max. 50 Einträge.
+   Downloads (§9 dort): Auth über das HttpOnly-Cookie, das Safari bei der Navigation auf denselben Origin mitschickt (`<a href download>`), oder Bearer (Kurzbefehl). Kein Blob/Share-Sheet (über HTTP nicht verfügbar) und kein Einmal-Ticket nötig; der Token steht nie in der URL.
 5. Verlauf wird gespeichert (`history.json`), mit „Verlauf löschen“ in beiden Apps.
 6. Log-Rotation und allgemeines Requests/s-Limit: SOLL, nicht Pflicht in dieser Runde.
 7. Firewall-Regel im Installer nutzt `netsh` (gleiche Parameter wie dort).

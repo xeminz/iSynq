@@ -297,6 +297,29 @@ main {
   text-align: center;
 }
 
+/* ---- Send to iPhone ---- */
+
+.textbox {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-small);
+  padding: 8px 10px;
+  margin: 8px 0;
+  resize: vertical;
+  min-height: 64px;
+}
+
+.textbox:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* ---- Update ---- */
 
 .card.update {

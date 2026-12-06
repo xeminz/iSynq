@@ -11,6 +11,7 @@ use crate::actions;
 use crate::devices::DeviceView;
 use crate::history::{HistoryItem, ItemKind};
 use crate::netinfo::Address;
+use crate::outbox::OutItem;
 use crate::pairing;
 use crate::server::PORT;
 use crate::state::AppState;
@@ -206,4 +207,56 @@ pub async fn check_update() -> CmdResult<UpdateInfo> {
 #[tauri::command]
 pub async fn install_update(state: AppStateRef<'_>) -> CmdResult<()> {
     updater::install(&state.app).await
+}
+
+// ------------------------------------------------------------------ outbox (PC → iPhone)
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AddFilesDto {
+    added: usize,
+    skipped: usize,
+}
+
+#[tauri::command]
+pub async fn get_outbox(state: AppStateRef<'_>) -> CmdResult<Vec<OutItem>> {
+    Ok(state.outbox_items())
+}
+
+#[tauri::command]
+pub async fn send_text_to_phone(state: AppStateRef<'_>, text: String) -> CmdResult<OutItem> {
+    state.outbox_add_text(&text)
+}
+
+/// Opens the native file picker in Rust; paths never come from the web view.
+#[tauri::command]
+pub async fn pick_files_for_phone(state: AppStateRef<'_>) -> CmdResult<AddFilesDto> {
+    use tauri_plugin_dialog::DialogExt;
+    let app = state.app.clone();
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog().file().set_title("Dateien ans iPhone senden").blocking_pick_files()
+    })
+    .await
+    .map_err(|_| "Dateiauswahl fehlgeschlagen.".to_string())?;
+    let Some(picked) = picked else {
+        return Ok(AddFilesDto { added: 0, skipped: 0 });
+    };
+    let paths: Vec<std::path::PathBuf> = picked.into_iter().filter_map(|p| p.into_path().ok()).collect();
+    let (added, skipped) = state.outbox_add_files(&paths);
+    Ok(AddFilesDto { added: added.len(), skipped })
+}
+
+#[tauri::command]
+pub async fn remove_outbox_item(state: AppStateRef<'_>, id: String) -> CmdResult<()> {
+    if state.outbox_remove(&id) {
+        Ok(())
+    } else {
+        Err("Eintrag nicht gefunden.".to_string())
+    }
+}
+
+#[tauri::command]
+pub async fn clear_outbox(state: AppStateRef<'_>) -> CmdResult<()> {
+    state.outbox_clear();
+    Ok(())
 }

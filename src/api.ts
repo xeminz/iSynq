@@ -59,6 +59,22 @@ export interface HistoryItem {
   deviceName?: string;
 }
 
+export interface OutItem {
+  id: string;
+  kind: HistoryKind;
+  text?: string;
+  url?: string;
+  fileName?: string;
+  size?: number;
+  createdAt: string;
+  fetched: boolean;
+}
+
+export interface AddFilesResult {
+  added: number;
+  skipped: number;
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string;
@@ -66,6 +82,11 @@ export interface UpdateInfo {
 }
 
 export const api = {
+  getOutbox: () => invoke<OutItem[]>("get_outbox"),
+  sendTextToPhone: (text: string) => invoke<OutItem>("send_text_to_phone", { text }),
+  pickFilesForPhone: () => invoke<AddFilesResult>("pick_files_for_phone"),
+  removeOutboxItem: (id: string) => invoke<null>("remove_outbox_item", { id }),
+  clearOutbox: () => invoke<null>("clear_outbox"),
   checkUpdate: () => invoke<UpdateInfo>("check_update"),
   installUpdate: () => invoke<null>("install_update"),
   getStatus: () => invoke<Status>("get_status"),
@@ -83,3 +104,5 @@ export const api = {
 
 export const EVENT_HISTORY_CHANGED = "history-changed";
 export const EVENT_DEVICES_CHANGED = "devices-changed";
+export const EVENT_OUTBOX_CHANGED = "outbox-changed";
+export const EVENT_OUTBOX_DROPPED = "outbox-dropped";

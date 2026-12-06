@@ -1,4 +1,4 @@
-//! Tray icon and menu: Öffnen, Ordner iSynq öffnen, Beenden. Left click opens the window.
+//! Tray icon and menu: Öffnen, Zwischenablage an iPhone senden, Ordner iSynq öffnen, Beenden. Left click opens the window.
 
 use std::sync::Arc;
 
@@ -26,12 +26,25 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
+/// Tray: current clipboard text → outbox, with a Windows notification as feedback.
+fn clipboard_to_phone(app: &AppHandle) {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    let Some(state) = app.try_state::<Arc<AppState>>() else { return };
+    let text = app.clipboard().read_text().unwrap_or_default();
+    match state.outbox_add_text(&text) {
+        Ok(_) => actions::notify(app, &format!("Bereit fürs iPhone
+{}", actions::preview(&text))),
+        Err(_) => actions::notify(app, "In der Zwischenablage ist kein Text."),
+    }
+}
+
 pub fn setup(app: &App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Öffnen", true, None::<&str>)?;
     let folder = MenuItem::with_id(app, "folder", "Ordner iSynq öffnen", true, None::<&str>)?;
+    let clip = MenuItem::with_id(app, "clip_to_phone", "Zwischenablage an iPhone senden", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Beenden", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &folder, &sep, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &clip, &folder, &sep, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("main-tray")
         .tooltip("iSynq")
@@ -44,6 +57,7 @@ pub fn setup(app: &App) -> tauri::Result<()> {
                     tracing::warn!("tray: {e}");
                 }
             }
+            "clip_to_phone" => clipboard_to_phone(app),
             "quit" => app.exit(0),
             _ => {}
         })

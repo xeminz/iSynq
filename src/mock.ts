@@ -7,7 +7,7 @@
 // ?privat (network profile private, no warning), ?eineip (one address).
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import type { Device, HistoryItem, Pairing, Status } from "./api";
+import type { Device, HistoryItem, OutItem, Pairing, Status } from "./api";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -66,6 +66,13 @@ export function installMock(): void {
         { id: uuid(), name: "Kurzbefehl", kind: "shortcut", createdAt: minutesAgo(2900), lastSeen: minutesAgo(1600) },
       ];
 
+  let outbox: OutItem[] = empty
+    ? []
+    : [
+        { id: "o1", kind: "file", fileName: "Rechnung Dezember 2026.pdf", size: 188_416, createdAt: minutesAgo(3), fetched: false },
+        { id: "o2", kind: "link", url: "https://github.com/xeminz/iSynq", createdAt: minutesAgo(9), fetched: false },
+        { id: "o3", kind: "file", fileName: "Urlaub.jpg", size: 2_831_155, createdAt: minutesAgo(40), fetched: true },
+      ];
   let history: HistoryItem[] = empty
     ? []
     : [
@@ -148,6 +155,33 @@ export function installMock(): void {
           later("devices-changed");
           return null;
         }
+        case "get_outbox":
+          return outbox;
+        case "send_text_to_phone": {
+          const text = String(args.text ?? "");
+          if (!text.trim()) throw "Kein Text eingegeben.";
+          const isLink = /^https?:\/\/\S+$/.test(text.trim());
+          const item: OutItem = isLink
+            ? { id: uuid(), kind: "link", url: text.trim(), createdAt: new Date().toISOString(), fetched: false }
+            : { id: uuid(), kind: "text", text, createdAt: new Date().toISOString(), fetched: false };
+          outbox = [item, ...outbox];
+          later("outbox-changed");
+          return item;
+        }
+        case "pick_files_for_phone":
+          outbox = [{ id: uuid(), kind: "file", fileName: "Präsentation.pptx", size: 5_242_880, createdAt: new Date().toISOString(), fetched: false }, ...outbox];
+          later("outbox-changed");
+          return { added: 1, skipped: 0 };
+        case "remove_outbox_item": {
+          const id = args.id;
+          outbox = outbox.filter((o) => o.id !== id);
+          later("outbox-changed");
+          return null;
+        }
+        case "clear_outbox":
+          outbox = [];
+          later("outbox-changed");
+          return null;
         case "check_update":
           return { current: "0.1.2", latest: q.has("update") ? "0.1.3" : "0.1.2", available: q.has("update") };
         case "install_update":

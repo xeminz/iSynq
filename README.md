@@ -1,13 +1,13 @@
 # iSynq
 
-Text, Links und Fotos vom iPhone auf deinen Windows-PC – direkt im WLAN, ohne Cloud.
+Text, Links, Fotos und Dateien zwischen iPhone und Windows-PC – direkt im WLAN, ohne Cloud.
 
 iSynq besteht aus zwei Teilen:
 
 - einer kleinen **Windows-App** (Tray-Symbol unten rechts), die im Heimnetz auf Port 47474 wartet,
 - einer **Web-App für das iPhone**, die du per QR-Code öffnest und auf den Home-Bildschirm legst. Dazu kommt optional ein **iOS-Kurzbefehl** für das Teilen-Menü.
 
-Kein Konto, kein Server im Internet. Die Daten gehen nur vom iPhone zu deinem PC.
+Kein Konto, kein Server im Internet. Die Daten gehen nur zwischen iPhone und PC.
 
 Website: https://xeminz.github.io/iSynq/
 
@@ -19,18 +19,19 @@ Website: https://xeminz.github.io/iSynq/
 - **Benachrichtigung** am PC bei jedem Empfang.
 - **Verlauf:** die letzten 50 Einträge, in der Windows-App und in der Web-App. Löschen geht in beiden.
 - **Koppeln per QR-Code**, mehrere Geräte möglich, jedes einzeln entfernbar.
+- **PC → iPhone (ab 0.2.0):** Im iSynq-Fenster unter „An iPhone senden“ Text oder Links eingeben, Dateien wählen oder ins Fenster ziehen. Im Tray-Menü gibt es „Zwischenablage an iPhone senden“. Am iPhone steht alles in der Web-App unter „Vom PC“: Text kopieren, Links öffnen, Dateien laden (sie landen in der Dateien-App unter Downloads). Einträge verfallen nach 24 Stunden.
+- **Updates in der App (ab 0.1.2):** Einstellungen → Version → Nach Updates suchen.
 
 ## Grenzen (ehrlich)
 
 - **Senden ist auf iOS immer eine aktive Aktion.** Du tippst in der Web-App auf „An PC senden“ oder nutzt den Kurzbefehl. Ein automatischer Abgleich der Zwischenablage im Hintergrund ist auf dem iPhone nicht möglich.
-- **Die Web-App ist nur aktuell, solange sie offen ist.** Den Verlauf lädt sie beim Öffnen und alle 10 Sekunden neu.
+- **Die Web-App ist nur aktuell, solange sie offen ist.** Verlauf und „Vom PC“ lädt sie beim Öffnen und alle 10 Sekunden neu. Über HTTP erlaubt iOS keine Push-Mitteilungen; was der PC schickt, siehst du beim nächsten Öffnen.
 - **Nur im eigenen WLAN.** iPhone und PC müssen im selben Netz sein. Benutze iSynq nur im eigenen, vertrauenswürdigen Heim-WLAN, nicht in Hotel-, Uni-, Firmen- oder Café-WLANs.
 - **Unverschlüsselt (MVP).** Die Verbindung läuft über HTTP. Wer im selben WLAN mitschneidet, kann Inhalte und den Zugangsschlüssel lesen. Ende-zu-Ende-Verschlüsselung kommt später.
-- **Nur iPhone → PC.** Die Gegenrichtung ist noch nicht drin.
 
 ## Installation
 
-1. Lade die neueste Version herunter: https://github.com/xeminz/iSynq/releases/latest (Datei `iSynq_…_x64-setup.exe`).
+1. Lade den Installer herunter: https://github.com/xeminz/iSynq/releases/latest/download/iSynq-setup.exe
 2. Starte den Installer. Er ist nicht signiert, deshalb zeigt Windows SmartScreen eine Warnung. Klick auf **Weitere Informationen → Trotzdem ausführen**.
 3. Der Installer legt die Firewall-Regel für Port 47474 an (nur Profil *Privat*, nur lokales Subnetz) und entfernt sie bei der Deinstallation wieder.
 
@@ -105,7 +106,7 @@ Details: [docs/spezifikation.md](docs/spezifikation.md) und [docs/sicherheit-mvp
 
 ## Roadmap
 
-- PC → iPhone: Text und Dateien vom PC abholen
+- Kurzbefehl „Vom PC holen“ (ohne Web-App öffnen)
 - Tastenkürzel am PC
 - Ende-zu-Ende-Verschlüsselung (Schlüssel über den QR-Code)
 - Relay für unterwegs (optional, verschlüsselt)
